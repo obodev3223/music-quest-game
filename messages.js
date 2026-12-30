@@ -81,7 +81,7 @@ const Msg = (function () {
   }
   return {
     pose(x, y, sc, md, tt, talk) { const sv = cur; if (talk) cur = { t: 0, dur: 9 }; guide(x, y, sc, md, tt); cur = sv; },   // pato guía suelto (tutorial)
-    reset() { streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer'); },
+    reset() { PX.react('reset'); streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer'); },
     onHit(i) {
       streak++; hits++;
       if (COMBO[streak] || (streak > 50 && streak % 10 === 0)) SFX.combo(); else if (i.cents < 5) SFX.perfect(); else SFX.hit();
@@ -96,11 +96,12 @@ const Msg = (function () {
     },
     early(n) {   // n = aviso número n por tocar antes de tiempo; 0 = pierde una vida
       SFX.warn();
+      if (n === 0) PX.react('miss');
       if (n === 0) say('⏳ ¡Demasiado pronto! Pierdes una vida', '#b04a4a', 4, 2.4, 'surprised');
       else say(n === 1 ? '✋ ¡Espera, todavía no es tu nota!' : '✋ ¡Espera! Otra vez y pierdes una vida', '#c98a3a', 3, 2.2, 'oops');
     },
     onMiss() {
-      SFX.quack();
+      SFX.quack(); PX.react('miss');
       const was = streak; streak = 0;
       const lives = L && L.lives ? L.lives - misses : 99;
       if (lives === 1) say('💔 ¡Última vida!', '#b04a4a', 4, 2.4, 'surprised');
@@ -110,7 +111,7 @@ const Msg = (function () {
     draw(dt) {
       moodT += dt; if (cur) { cur.t += dt; if (cur.t >= cur.dur) { cur = null; mood = 'idle'; } }
       const n = Viz.current(), idleNote = !cur && n;
-      guide(74, 672, 1.1, cur ? mood : idleNote ? 'idle' : 'idle', t);
+      if (!PX.hasFairy()) guide(74, 672, 1.1, cur ? mood : idleNote ? 'idle' : 'idle', t);   // con sprites, el hada de PixiJS hace de guía
       if (cur) {
         const k = Math.min(1, cur.t / 0.35), fade = cur.t > cur.dur - 0.3 ? Math.max(0, (cur.dur - cur.t) / 0.3) : 1;
         g.save(); g.globalAlpha = fade; bubble(cur.text, cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;

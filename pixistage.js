@@ -3,7 +3,7 @@
 const PX = (function () {
   const W = 1280, H = 720;
   let app = null, ready = false, want = false, shown = false, T = 0;
-  let rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
+  let playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
   function ctex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return PIXI.Texture.from(c); }
   function background(c) {
     const sky = c.createLinearGradient(0, 0, 0, H * 0.8); sky.addColorStop(0, '#0a1420'); sky.addColorStop(0.55, '#16293a'); sky.addColorStop(1, '#2f4d62');
@@ -46,14 +46,30 @@ const PX = (function () {
     brackets = new PIXI.Graphics(); brackets.blendMode = 'add'; st.addChild(brackets);
     for (let i = 0; i < 26; i++) { const sp = new PIXI.Sprite(soft); sp.anchor.set(0.5); sp.blendMode = 'add'; sp.u = Math.random(); sp.k = Math.random(); sp.sp = 0.25 + Math.random() * 0.5; sp.sc = 0.06 + Math.random() * 0.12; st.addChild(sp); sparks.push(sp); }
     lineSpr = new PIXI.Sprite(soft); lineSpr.anchor.set(0.5); lineSpr.blendMode = 'add'; st.addChild(lineSpr);
+    cast = new PIXI.Container(); st.addChild(cast);
     fx = new PIXI.Container(); fx.blendMode = 'add'; st.addChild(fx);
     st.addChild(new PIXI.Sprite(ctex(W, H, (c) => { const gr = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); })));
     app.ticker.add((tk) => tick(Math.min(0.05, tk.deltaMS / 1000)));
-    ready = true; apply();
+    ready = true; apply(); loadCast();
+  }
+  // Reparto con sprites (héroe, hada, monstruo de la zona). Si no hay atlas, no se muestra y sigue el pato 2D.
+  async function loadCast() {
+    if (typeof SPR === 'undefined' || !(await SPR.load(['heroe', 'companera', 'monstruo_zona1']))) return;
+    const put = (k, role, h, x, y, flip) => { const a = SPR.actor(role, h); if (!a) return; a.sprite.position.set(x, y); a.flip(flip); a.baseY = y; a.sprite.visible = false; cast.addChild(a.sprite); actors[k] = a; };
+    put('heroe', 'heroe', 190, 1185, 712, false); put('monstruo', 'monstruo_zona1', 140, 270, 712, true); put('hada', 'companera', 100, 90, 520, false);
+  }
+  function react(kind) {   // 'hit' | 'miss' | 'win' | 'lose': el héroe, el monstruo y el hada reaccionan
+    const h = actors.heroe, m = actors.monstruo, f = actors.hada; if (!h) return;
+    if (kind === 'hit') { h.play('attack'); m && m.play('hurt'); f && f.play('taunt'); }
+    else if (kind === 'miss') { h.play('hurt'); m && m.play('taunt'); f && f.play('hurt'); }
+    else if (kind === 'win') { h.play('taunt'); m && m.play('die', true); f && f.play('taunt'); }
+    else if (kind === 'lose') { h.play('die', true); m && m.play('taunt'); f && f.play('hurt'); }
+    else if (kind === 'reset') for (const k in actors) actors[k].play('idle');
   }
   function apply() { if (!ready || shown === want) return; shown = want; app.canvas.style.display = want ? 'block' : 'none'; if (want) app.ticker.start(); else app.ticker.stop(); }
   function tick(dt) {
     T += dt;
+    for (const k in actors) { const a = actors[k]; a.update(dt); a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); a.sprite.visible = playing; }
     rays.children.forEach((r, i) => { r.rotation = r.baseRot + Math.sin(T * 0.12 + r.ph) * 0.05; r.alpha = 0.035 + 0.025 * Math.sin(T * 0.4 + r.ph); });
     for (const s of motes) { s.y += s.vy * dt; s.x += Math.sin(T * 0.5 + s.ph) * 6 * dt; if (s.y < -20) { s.y = H + 20; s.x = Math.random() * W; }
       s.alpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(T * s.f + s.ph)); s.scale.set(s.sc); }
@@ -85,12 +101,13 @@ const PX = (function () {
   }
   function addRing(tex, x, y, s0, grow, life, a0, tint) { const r = new PIXI.Sprite(tex); r.anchor.set(0.5); r.position.set(x, y); r.tint = tint; Object.assign(r, { age: 0, life, s0, grow, a0 }); r.scale.set(s0); fx.addChild(r); rings.push(r); }
   return {
-    init, ready: () => ready,
+    init, ready: () => ready, react, hasFairy: () => playing && !!actors.hada,
     on: () => ready && want,
-    show(v, mode) { want = !!v; if (ready) { const pl = mode !== 'menu'; panel.visible = pl; if (!pl) zoneInfo = {}; } apply(); },
+    show(v, mode) { want = !!v; if (ready) { const pl = mode !== 'menu'; panel.visible = pl; playing = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },
     hit(x, y, perfect) {
       if (!ready) return false;
+      react('hit');
       const tint = perfect ? 0x7fd8be : 0xe8d9b0;
       addRing(soft, x, y, 1.2, 2.2, 0.45, 0.9, tint);      // destello
       addRing(ring, x, y, 0.25, 0.9, 0.55, 0.8, tint);     // onda
