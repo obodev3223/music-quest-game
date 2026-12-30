@@ -34,6 +34,7 @@ const Menu = (function () {
     if (!student) { openCreate(); return; }
     if (!unlocked(i)) { msg = 'Primero supera el nivel ' + i + ' 🔒'; msgT = 2; return; }
     who.style.display = 'none';
+    if (!Intro.seen()) { Intro.begin(() => { if (!Tut.seen()) Tut.begin(() => startLevel(i, diffFor(i))); else startLevel(i, diffFor(i)); }); return; }   // primera vez: introducción y tutorial
     if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i))); return; }   // primera vez: tutorial antes del nivel
     startLevel(i, diffFor(i));
   }
@@ -123,6 +124,7 @@ const Menu = (function () {
     btn(480, 486, 340, 44, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 19 });
     btn(160, 486, 300, 44, '🔓 Todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
     btn(840, 486, 280, 44, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 19 });
+    btn(840, 536, 280, 44, '📖 Ver la introducción', () => Intro.begin(() => toMenu()), { size: 19 });
     txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
     [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;

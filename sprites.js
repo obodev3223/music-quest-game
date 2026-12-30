@@ -28,7 +28,7 @@ const SPR = (function () {
     const s = new PIXI.Sprite(fr[0]); s.anchor.set(0.5, 1); const sc = h / def.frameHeight; s.scale.set(sc);
     let cur = 'idle', f = 0, once = false, hold = false, idleT = 0;
     const a = {
-      sprite: s, base: sc,
+      sprite: s, base: sc, def,
       play(name, keep) { if (!def.anims[name]) return; if (hold && name !== 'idle') return; cur = name; f = 0; once = name !== 'idle'; hold = !!keep; },
       flip(v) { s.scale.x = Math.abs(sc) * (v ? -1 : 1); },
       update(dt) {
