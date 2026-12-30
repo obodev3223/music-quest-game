@@ -3,7 +3,7 @@
 const PX = (function () {
   const W = 1280, H = 720;
   let app = null, ready = false, want = false, shown = false, T = 0;
-  let scene = null, playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
+  let flyers = [], growK = 0, scene = null, playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
   function ctex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return PIXI.Texture.from(c); }
   function background(c) {
     const sky = c.createLinearGradient(0, 0, 0, H * 0.8); sky.addColorStop(0, '#0a1420'); sky.addColorStop(0.55, '#16293a'); sky.addColorStop(1, '#2f4d62');
@@ -58,10 +58,15 @@ const PX = (function () {
     const put = (k, role, h, x, y, flip) => { const a = SPR.actor(role, h); if (!a) return; a.sprite.position.set(x, y); a.flip(flip); a.baseY = y; a.sprite.visible = false; cast.addChild(a.sprite); actors[k] = a; };
     put('heroe', 'heroe', 190, 1185, 712, false); put('monstruo', 'monstruo_zona1', 140, 270, 712, true); put('hada', 'companera', 100, 90, 520, false);
   }
+  const POS = { heroe: [1170, 600], monstruo: [270, 610] };
+  function fly(x, y, to, tint, n) {   // chispas de energía que viajan al héroe (acierto) o al monstruo (fallo)
+    for (let i = 0; i < n; i++) { const p = new PIXI.Sprite(soft); p.anchor.set(0.5); p.tint = i % 3 ? tint : 0xffffff;
+      Object.assign(p, { x0: x, y0: y, x1: POS[to][0], y1: POS[to][1], k: -Math.random() * 0.35, dur: 0.7 + Math.random() * 0.35, arc: (Math.random() - 0.5) * 220, s0: 0.14 + Math.random() * 0.16 }); p.alpha = 0; fx.addChild(p); flyers.push(p); }
+  }
   function react(kind) {   // 'hit' | 'miss' | 'win' | 'lose': el héroe, el monstruo y el hada reaccionan
     const h = actors.heroe, m = actors.monstruo, f = actors.hada; if (!h) return;
     if (kind === 'hit') { h.play('attack'); m && m.play('hurt'); f && f.play('taunt'); }
-    else if (kind === 'miss') { h.play('hurt'); m && m.play('taunt'); f && f.play('hurt'); }
+    else if (kind === 'miss') { fly(330, 300, 'monstruo', 0xd9776f, 10); h.play('hurt'); m && m.play('taunt'); f && f.play('hurt'); }
     else if (kind === 'win') { h.play('taunt'); m && m.play('die', true); f && f.play('taunt'); }
     else if (kind === 'lose') { h.play('die', true); m && m.play('taunt'); f && f.play('hurt'); }
     else if (kind === 'reset') for (const k in actors) actors[k].play('idle');
@@ -69,7 +74,7 @@ const PX = (function () {
   function apply() { if (!ready || shown === want) return; shown = want; app.canvas.style.display = want ? 'block' : 'none'; if (want) app.ticker.start(); else app.ticker.stop(); }
   function tick(dt) {
     T += dt;
-    for (const k in actors) { const a = actors[k]; a.update(dt); const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); a.sprite.visible = playing || !!sp; }
+    for (const k in actors) { const a = actors[k]; a.update(dt); if (k === 'monstruo' && !scene) { a.mult = 1 + 0.9 * growK; a.sprite.scale.set(a.base * a.mult * (a.sprite.scale.x < 0 ? -1 : 1), a.base * a.mult); a.sprite.tint = growK > 0.66 ? 0xffb0a0 : growK > 0.33 ? 0xffd8cc : 0xffffff; } const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); a.sprite.visible = playing || !!sp; }
     rays.children.forEach((r, i) => { r.rotation = r.baseRot + Math.sin(T * 0.12 + r.ph) * 0.05; r.alpha = 0.035 + 0.025 * Math.sin(T * 0.4 + r.ph); });
     for (const s of motes) { s.y += s.vy * dt; s.x += Math.sin(T * 0.5 + s.ph) * 6 * dt; if (s.y < -20) { s.y = H + 20; s.x = Math.random() * W; }
       s.alpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(T * s.f + s.ph)); s.scale.set(s.sc); }
@@ -94,6 +99,8 @@ const PX = (function () {
       const fb = Math.floor(z.beat); if (fb !== lastBeat) { if (lastBeat > -99 && z.beat >= 0) addRing(ring, cx, (y0 + y1) / 2, 0.5, 1.5 + lev * 0.8, 0.7, 0.18 + 0.22 * lev, target); lastBeat = fb; }
     } else lastBeat = -99;
     if (z.rhythm) { lineSpr.position.set(z.lineX, 283); lineSpr.width = 70; lineSpr.height = 360; lineSpr.tint = target; lineSpr.alpha = base * 2; }
+    for (const p of flyers) { p.k += dt / p.dur; const k = Math.max(0, p.k), e = k * k * (3 - 2 * k); p.x = p.x0 + (p.x1 - p.x0) * e + Math.sin(k * Math.PI) * p.arc * 0.4; p.y = p.y0 + (p.y1 - p.y0) * e - Math.sin(k * Math.PI) * 90; p.alpha = p.k < 0 ? 0 : Math.sin(Math.min(1, k) * Math.PI) * 0.95; p.scale.set(p.s0 * (1.2 - 0.5 * k)); }
+    for (const p of flyers.filter(p => p.k >= 1)) { fx.removeChild(p); p.destroy(); } flyers = flyers.filter(p => p.k < 1);
     for (const p of live) { p.age += dt; p.vy += 60 * dt; p.vx *= 0.97; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.age / p.life; p.alpha = k; p.scale.set(p.s0 * (0.4 + 0.6 * k)); }
     for (const p of live.filter(p => p.age >= p.life)) { fx.removeChild(p); pool.push(p); } live = live.filter(p => p.age < p.life);
     for (const r of rings) { r.age += dt; const k = r.age / r.life; r.scale.set(r.s0 + k * r.grow); r.alpha = (1 - k) * r.a0; }
@@ -101,13 +108,13 @@ const PX = (function () {
   }
   function addRing(tex, x, y, s0, grow, life, a0, tint) { const r = new PIXI.Sprite(tex); r.anchor.set(0.5); r.position.set(x, y); r.tint = tint; Object.assign(r, { age: 0, life, s0, grow, a0 }); r.scale.set(s0); fx.addChild(r); rings.push(r); }
   return {
-    init, ready: () => ready, react, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
+    init, ready: () => ready, react, grow(v) { growK += (Math.max(0, Math.min(1, v)) - growK) * 0.08; }, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
     on: () => ready && want,
     show(v, mode) { want = !!v; if (ready) { const pl = mode === 'play'; panel.visible = pl; playing = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },
     hit(x, y, perfect) {
       if (!ready) return false;
-      react('hit');
+      react('hit'); fly(x, y, 'heroe', perfect ? 0x7fd8be : 0xe8d9b0, 12);
       const tint = perfect ? 0x7fd8be : 0xe8d9b0;
       addRing(soft, x, y, 1.2, 2.2, 0.45, 0.9, tint);      // destello
       addRing(ring, x, y, 0.25, 0.9, 0.55, 0.8, tint);     // onda
