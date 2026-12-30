@@ -1,5 +1,5 @@
 // Introducción de Music Quest: cinco escenas cortas; la quinta calibra el micrófono dentro de la historia.
-// El hada (Lumi, nombre provisional) habla en una viñeta; los sprites vienen de PX (PixiJS). Sin sprites, solo texto.
+// El hada (Lena) habla en una viñeta; los sprites vienen de PX (PixiJS). Sin sprites, solo texto.
 const Intro = (function () {
   const SCENES = [
     { bg: ['#05070a', '#0d1117'], title: 'El silencio', narr: '«Hubo un tiempo en que el mundo sonaba.»', cast: {} },
@@ -51,7 +51,7 @@ const Intro = (function () {
       g.fillStyle = '#f4efe0'; g.strokeStyle = '#4f9d84'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(x, y, 660, h, 20); g.moveTo(560, y + h - 2); g.lineTo(600, y + h + 36); g.lineTo(620, y + h - 2); g.fill(); g.stroke();
       g.fillStyle = '#f4efe0'; g.fillRect(563, y + h - 4, 55, 6);
       g.fillStyle = '#1b2a36'; g.textAlign = 'center'; ls.forEach((l, k) => g.fillText(l, 660, y + 38 + k * 34));
-      g.fillStyle = '#4f9d84'; g.font = '800 18px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Lumi', x + 16, y - 8);
+      g.fillStyle = '#4f9d84'; g.font = '800 18px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Lena', x + 16, y - 8);
     }
     if (sc.hear || sc.calib) {   // medidor de sonido
       const v = Math.min(1, Math.sqrt(Viz.level()) * 2.2); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(440, 690, 400, 14); g.fillStyle = v > 0.95 ? '#ff5252' : '#7fd8be'; g.fillRect(440, 690, 400 * v, 14);
