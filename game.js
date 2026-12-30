@@ -313,8 +313,32 @@ function drawNote(x, y, color, step, hollow, acc, whole) {   // whole = redonda 
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
 }
-// Pato de goma amarillo. (x, y) = centro; dir = -1 mira a la izquierda; glow = color de resplandor opcional.
+// Espíritus de energía (sustituyen a los patos): un tipo y color por nota (Do naranja, Re violeta, Mi turquesa, Fa blanco, Sol dorado, La azul, Si verde).
+const SPIRIT = { 0: ['#ff9a4a', 'brasa'], 1: ['#a98bf0', 'aire'], 2: ['#4fd8d0', 'cristal'], 3: ['#f2f6ff', 'rayo'], 4: ['#f0c850', 'luz'], 5: ['#5aa8f0', 'gota'], 6: ['#6fd06a', 'hoja'] };
+let spiritKind = 4;   // la fija quien llama (kindOf) antes de dibujar; por defecto Sol
+const kindOf = step => ((step % 7) + 7) % 7;
+function drawSpirit(x, y, sc, glow, ph) {
+  const [col, form] = SPIRIT[spiritKind] || SPIRIT[4], pul = 1 + Math.sin(ph) * 0.06;
+  g.save(); g.translate(x, y); g.scale(sc * pul, sc * pul);
+  g.shadowColor = glow || col; g.shadowBlur = glow ? 30 : 18;
+  const hg = g.createRadialGradient(-6, -8, 2, 0, 0, 26); hg.addColorStop(0, '#fff'); hg.addColorStop(0.35, col); hg.addColorStop(1, col + '55');
+  g.fillStyle = hg; g.beginPath();
+  if (form === 'gota') { g.moveTo(0, -26); g.bezierCurveTo(24, 0, 22, 22, 0, 22); g.bezierCurveTo(-22, 22, -24, 0, 0, -26); }
+  else if (form === 'hoja') { g.moveTo(-22, 12); g.bezierCurveTo(-18, -24, 10, -28, 24, -22); g.bezierCurveTo(26, 4, 8, 24, -22, 12); }
+  else if (form === 'rayo') { g.moveTo(6, -26); g.lineTo(-14, 2); g.lineTo(-2, 2); g.lineTo(-8, 26); g.lineTo(16, -4); g.lineTo(3, -4); g.closePath(); }
+  else if (form === 'cristal') { g.moveTo(0, -26); g.lineTo(18, -4); g.lineTo(10, 24); g.lineTo(-10, 24); g.lineTo(-18, -4); g.closePath(); }
+  else if (form === 'brasa') { g.moveTo(0, -28); g.bezierCurveTo(22, -8, 22, 22, 0, 22); g.bezierCurveTo(-22, 22, -20, -4, 0, -28); }
+  else if (form === 'aire') { g.ellipse(0, 4, 24, 16, 0, 0, 7); g.ellipse(-10, -8, 12, 10, 0, 0, 7); g.ellipse(10, -6, 13, 11, 0, 0, 7); }
+  else { g.arc(0, 0, 20, 0, 7); }
+  g.fill(); g.shadowBlur = 0;
+  g.fillStyle = '#1b2a36'; g.beginPath(); g.arc(-6, 0, 3, 0, 7); g.arc(8, 0, 3, 0, 7); g.fill();            // carita
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-5, -1, 1, 0, 7); g.arc(9, -1, 1, 0, 7); g.fill();
+  g.strokeStyle = '#1b2a36'; g.lineWidth = 2; g.beginPath(); g.arc(1, 7, 5, 0.15, Math.PI - 0.15); g.stroke();
+  g.restore();
+}
+// Pato de goma amarillo (ya no se usa en el juego; drawDuck dibuja el espíritu). (x, y) = centro; dir = -1 mira a la izquierda; glow = color de resplandor opcional.
 function drawDuck(x, y, sc, dir, glow, flap) {
+  drawSpirit(x, y, sc * 0.95, glow, flap); return;
   g.save(); g.translate(x, y); g.scale(sc * dir, sc);
   if (glow) { g.shadowColor = glow; g.shadowBlur = 22; }
   g.fillStyle = '#e9cf8e'; g.beginPath(); g.ellipse(0, 4, 26, 17, 0, 0, 7); g.fill();            // cuerpo
@@ -336,12 +360,12 @@ function drawDucks() {
     const y = DUCK_Y + wob + (1 - fin) * -26 + (1 - fout) * -18, tilt = Math.cos(t * d.f + d.ph) * 0.1 * (d.amp / 14);
     const glow = n.good ? '#7fd8be' : n.near ? '#e0bd62' : null;
     g.save(); g.globalAlpha = a; g.translate(n.x, y); g.rotate(tilt); g.translate(-n.x, -y);
-    drawDuck(n.x, y, d.sc * (0.85 + 0.15 * a), -1, glow, t * d.fl + d.ph); g.restore();
+    spiritKind = kindOf(n.bin.step); drawDuck(n.x, y, d.sc * (0.85 + 0.15 * a), -1, glow, t * d.fl * 0.3 + d.ph); g.restore();
   }
   for (const q of scared) {   // pato asustado: da una vuelta en el aire y se esfuma
     g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, DUCK_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(DUCK_Y - q.t * 90));
-    drawDuck(q.x, DUCK_Y - q.t * 90, 1, -1, null, t * 30); g.restore();
-    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡cuac!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
+    spiritKind = q.k === undefined ? 4 : q.k; drawDuck(q.x, DUCK_Y - q.t * 90, 1, -1, null, t * 30); g.restore();
+    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡uy!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
   }
 }
 function drawBins() {
@@ -354,7 +378,7 @@ function drawBins() {
     for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#2c4a3a'; g.lineWidth = 3;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    spiritKind = kindOf(b.step); for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
@@ -400,7 +424,7 @@ function draw() {
   for (const f of flying) { // salto parabólico al contenedor
     const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y + 10, k = ease(Math.min(1, f.t));
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
-    FX.trail(x, y, '#fff59d'); if (!R3.on()) drawDuck(x, y, 1 - 0.4 * k, k < 0.5 ? -1 : 1, '#69f0ae', t * 20);
+    FX.trail(x, y, SPIRIT[kindOf(f.bin.step)][0]); if (!R3.on()) { spiritKind = kindOf(f.bin.step); } if (!R3.on()) drawDuck(x, y, 1 - 0.4 * k, k < 0.5 ? -1 : 1, '#69f0ae', t * 20);
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#e8d9b0'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }

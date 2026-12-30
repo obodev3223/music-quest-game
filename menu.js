@@ -80,9 +80,9 @@ const Menu = (function () {
     }
     // pato que señala el nivel actual
     const c = padPos(sel), cp = padPos(pos), s0 = 1 - Math.min(1, Math.abs(sel - pos)) * 0.4;
-    drawDuck(cp.x, cp.y - 72 * s0 + Math.sin(t * 3) * 5, 1.25 * s0 + 0.2, 1, null, t * 9);
+    spiritKind = 4; drawDuck(cp.x, cp.y - 72 * s0 + Math.sin(t * 3) * 5, 1.25 * s0 + 0.2, 1, null, t * 9);
     // título y datos del nivel
-    drawDuck(468, 50, 1.05, 1, null, t * 6);
+    spiritKind = 5; drawDuck(468, 50, 1.05, 1, null, t * 6);
     txt('Hungry Oboe', 700, 76, 60, 800);
     const df = diffFor(sel), lv = levelFor(LEVELS[sel], df), res = record(sel, df);
     glass(240, 112, 800, 92, 28);
