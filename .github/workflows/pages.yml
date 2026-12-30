@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Traer atlas de sprites del repo privado (si hay secret ASSETS_TOKEN)
+        continue-on-error: true   # si el token falla, el juego se despliega igualmente sin sprites
         env:
           ASSETS_TOKEN: ${{ secrets.ASSETS_TOKEN }}
         run: |
