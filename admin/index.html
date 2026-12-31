@@ -25,7 +25,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <header><h1>🎼 Music Quest · Canciones <small id="pver" class="muted"></small> <span id="dirty" class="dirty"></span></h1>
 <button class="g" id="bQr" hidden>📱 Conectar otro dispositivo</button><button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
 <button class="g" id="bAdd">⬆ Añadir .json</button><button class="pub" id="bPub" disabled>Publicar cambios</button>
-<input type="file" id="fAdd" accept=".json,application/json" multiple hidden><input type="file" id="fPdf" accept="application/pdf" hidden></header>
+<input type="file" id="fAdd" accept=".json,application/json" multiple hidden><input type="file" id="fPdf" accept="application/pdf" hidden><input type="file" id="fMp3" accept="audio/*,.mp3,.m4a,.wav" hidden></header>
 <main>
 <div id="qr" class="card" hidden>
  <b>Conectar otro dispositivo</b>
@@ -41,9 +41,9 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <p><button id="bSave">Guardar y cargar</button> <button class="g" id="bForget">Olvidar clave de este dispositivo</button></p>
 </div>
 <div id="list" class="card" hidden>
- <table><thead><tr><th>Nivel</th><th>Contenido</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <table><thead><tr><th>Nivel</th><th>Contenido</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th>MP3</th><th></th></tr></thead><tbody id="rows"></tbody></table>
  <p class="muted">Aquí ves todos los niveles del juego, en orden. Coloca cada canción donde quieras: arrastra ⋮⋮ sobre otra fila, usa ▲▼ o escribe el número de nivel. Los niveles normales («🔒») no se mueven. Una canción oculta reserva su hueco pero no aparece en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
- <p class="muted warn">Los PDF se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a asociarlos.</p>
+ <p class="muted warn">Los PDF y los MP3 se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a añadirlos. Con el MP3 puesto, en el juego aparece «Música: audio original» al pausar la canción.</p>
 </div>
 <div id="ed" class="card" hidden>
  <b id="edTitle"></b>
@@ -76,7 +76,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <script src="qrcode.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.9.0';
+const PANEL_VERSION = '0.10.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -88,6 +88,27 @@ const pdb = () => new Promise((res, rej) => { const r = indexedDB.open('mq_admin
 const ptx = (mode, fn) => pdb().then(db => new Promise((res, rej) => { const t = db.transaction('pdf', mode), q = fn(t.objectStore('pdf')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
 let pdfSet = new Set();
 const loadPdfKeys = () => ptx('readonly', s => s.getAllKeys()).then(k => { pdfSet = new Set(k); }).catch(() => {});
+// ---- MP3 por canción: solo en este dispositivo, en la misma base de datos que lee el juego (songs.js) ----
+const audioId = name => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cancion';   // igual que slug() de songs.js
+const adb = () => new Promise((res, rej) => { const r = indexedDB.open('music_quest_songs', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const atx = (mode, fn) => adb().then(db => new Promise((res, rej) => { const t = db.transaction('songs', mode), q = fn(t.objectStore('songs')); t.oncomplete = () => { db.close(); res(q && q.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }));
+let mp3Set = new Set();
+const loadMp3Keys = () => atx('readonly', s => s.getAll()).then(l => { mp3Set = new Set(l.filter(r => r.audio && r.audio.byteLength).map(r => r.id)); }).catch(() => {});
+function attachMp3(name) {
+  $('fMp3').onchange = async () => {
+    const f = $('fMp3').files[0]; $('fMp3').value = ''; if (!f) return;
+    try {
+      const audio = await f.arrayBuffer();
+      try { await new OfflineAudioContext(1, 1, 44100).decodeAudioData(audio.slice(0)); } catch (e) { throw new Error('este archivo no es un audio que se pueda reproducir.'); }
+      await atx('readwrite', s => s.put({ id: audioId(name), audio, mime: f.type })); await loadMp3Keys(); render(); msg('MP3 guardado solo en este dispositivo. Ya lo puedes usar en el juego.');
+    } catch (e) { msg('No se pudo añadir el MP3: ' + ((e && e.message) || 'no queda espacio.'), 8000); }
+  };
+  $('fMp3').click();
+}
+async function renameMp3(a, b) {   // al cambiar el nombre de la canción, su MP3 la sigue
+  if (a === b) return; const r = await atx('readonly', s => s.get(a)); if (!r) return;
+  await atx('readwrite', s => { s.put({ id: b, audio: r.audio, mime: r.mime }); s.delete(a); }); await loadMp3Keys(); render();
+}
 // ---- GitHub ----
 const gh = (path, opt = {}) => fetch('https://api.github.com/repos/' + cfg.repo + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + cfg.tok, Accept: 'application/vnd.github+json' }, opt.headers || {}) }))
   .then(async r => { if (!r.ok) { const e = new Error(r.status === 401 || r.status === 403 ? 'La clave no vale o no tiene permiso (Contents: Read and write).' : r.status === 404 ? 'No se encuentra el archivo, el repositorio o la rama.' : 'GitHub respondió ' + r.status + '.'); e.status = r.status; throw e; } return r; });
@@ -110,8 +131,8 @@ async function load() {
     songs = {}; orig = {}; deleted = new Set();
     await Promise.all(index.map(async e => { try { const t = await getFile('songs/' + e.file); songs[e.file] = JSON.parse(t); orig[e.file] = JSON.stringify(songs[e.file]); } catch (x) { e.missing = true; } }));
     index = index.filter(e => !e.missing); origIndex = JSON.stringify(index);
-    try { const lt = await getFile('levels.js'), part = lt.slice(0, lt.indexOf('const LEVELS_KEY')); regs = [...part.matchAll(/^\s*\{ name: '([^']+)'/gm)].map(m => m[1]); } catch (e) { regs = []; }
-    await loadPdfKeys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
+    try { const lt = await getFile('levels.js'), part = lt.slice(0, lt.indexOf('let LEVELS')); regs = [...part.matchAll(/^\s*\{ name: '([^']+)'/gm)].map(m => m[1]); } catch (e) { regs = []; }
+    await loadPdfKeys(); await loadMp3Keys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
   } catch (e) { msg(e.message, 8000); $('setup').hidden = false; }
 }
 function changed() { return JSON.stringify(index) !== origIndex || deleted.size > 0 || Object.keys(songs).some(f => JSON.stringify(songs[f]) !== orig[f]); }
@@ -129,7 +150,7 @@ function render() {
   seq.forEach((it, i) => {
     const tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
     if (it.reg !== undefined) {   // nivel normal del juego: fijo; se puede soltar una canción encima para ponerla antes
-      tr.style.opacity = 0.65; const c0 = td(); c0.textContent = '🔒 ' + (i + 1); const n = td(); n.textContent = it.reg; const c = td(); c.className = 'muted'; c.textContent = 'nivel del juego'; td(); td(); td();
+      tr.style.opacity = 0.65; const c0 = td(); c0.textContent = '🔒 ' + (i + 1); const n = td(); n.textContent = it.reg; const c = td(); c.className = 'muted'; c.textContent = 'nivel del juego'; td(); td(); td(); td();
       tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
       tr.ondrop = ev => { ev.preventDefault(); tr.style.outline = ''; const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f)) moveItem(f, i); };
       tb.appendChild(tr); return; }
@@ -149,6 +170,8 @@ function render() {
     const p = td(); const has = pdfSet.has(e.file);
     const bp = document.createElement('button'); bp.className = 'g'; bp.textContent = has ? '📄 Ver' : '＋ PDF'; bp.onclick = () => has ? openEd(e.file, true) : attachPdf(e.file); p.appendChild(bp);
     if (has) { const x = document.createElement('button'); x.className = 'g'; x.textContent = '✕'; x.title = 'Quitar PDF de este dispositivo'; x.onclick = () => ptx('readwrite', s => s.delete(e.file)).then(loadPdfKeys).then(render); p.appendChild(x); }
+    const mt = td(), id = audioId(j.name), hasM = mp3Set.has(id), bm = document.createElement('button'); bm.className = 'g'; bm.textContent = hasM ? '🎵 Cambiar' : '＋ MP3'; bm.onclick = () => attachMp3(j.name); mt.appendChild(bm);
+    if (hasM) { const x = document.createElement('button'); x.className = 'g'; x.textContent = '✕'; x.title = 'Quitar MP3 de este dispositivo'; x.onclick = () => atx('readwrite', s => s.delete(id)).then(loadMp3Keys).then(render); mt.appendChild(x); }
     const a = td(); a.className = 'a';
     const be = document.createElement('button'); be.textContent = '✎ Editar'; be.onclick = () => openEd(e.file); a.appendChild(be);
     const bd = document.createElement('button'); bd.className = 'r'; bd.textContent = '🗑'; bd.title = 'Borrar'; bd.onclick = () => { if (confirm('¿Borrar «' + j.name + '»? Se quitará del juego al publicar.')) { index.splice(index.indexOf(e), 1); delete songs[e.file]; deleted.add(e.file); render(); } }; a.appendChild(bd);
@@ -350,6 +373,7 @@ $('eOk').onclick = () => {
   const ch = work.chords.slice().sort((x, y) => x[0] - y[0]); if (ch.length) j.chords = ch; else delete j.chords;
   const err = validSong(j); if (err) { $('eErr').textContent = err; return; }
   const d = $('eDrive').value.trim(); if (d) LS['mq_adm_drive_' + editing] = d; else delete LS['mq_adm_drive_' + editing];
+  const oldId = audioId(songs[editing].name); renameMp3(oldId, audioId(j.name)).catch(() => {});
   songs[editing] = j; $('ed').hidden = true; $('pal').hidden = true; editing = null; render();
 };
 // ---- añadir / nueva ----
