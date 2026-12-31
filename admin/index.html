@@ -16,10 +16,16 @@ textarea{width:100%;font-family:ui-monospace,monospace;min-height:150px}.row{dis
 iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin-top:8px}.dirty{color:#ffd37a}
 </style></head><body>
 <header><h1>🎼 Music Quest · Canciones <span id="dirty" class="dirty"></span></h1>
-<button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
+<button class="g" id="bQr" hidden>📱 Conectar otro dispositivo</button><button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
 <button class="g" id="bAdd">⬆ Añadir .json</button><button class="pub" id="bPub" disabled>Publicar cambios</button>
 <input type="file" id="fAdd" accept=".json,application/json" multiple hidden><input type="file" id="fPdf" accept="application/pdf" hidden></header>
 <main>
+<div id="qr" class="card" hidden>
+ <b>Conectar otro dispositivo</b>
+ <p class="muted">Escanea este código con la cámara del otro dispositivo: abrirá el panel ya conectado. <span class="warn">Equivale a tu clave: no lo compartas ni hagas capturas; ciérralo al terminar.</span> La clave viaja solo en el enlace (nunca se envía a ningún servidor ni se guarda en el repositorio).</p>
+ <div id="qrBox" style="background:#fff;padding:14px;border-radius:8px;display:inline-block"></div>
+ <p><button class="g" id="qrClose">Cerrar</button></p>
+</div>
 <div id="setup" class="card" hidden>
  <b>Clave de acceso (una vez por dispositivo)</b>
  <p class="muted">Una clave de GitHub (<i>fine-grained token</i>) con permiso «Contents: Read and write» solo sobre el repositorio del juego. Se guarda únicamente en este navegador; nunca se sube a ningún sitio.</p>
@@ -42,6 +48,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <div id="pdfBox" hidden><b>PDF de apoyo</b> <a id="pdfLink" target="_blank" style="color:#7fc4ff">abrir en otra pestaña</a><iframe id="pdfFrame"></iframe></div>
 </div>
 </main><div id="msg"></div>
+<script src="qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id), LS = localStorage;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -142,10 +149,14 @@ $('bPub').onclick = async () => {
     busy = false; await load(); msg('Publicado. La web se actualiza en 1-2 minutos.', 8000);
   } catch (e) { busy = false; refresh(); msg('No se pudo publicar: ' + e.message, 9000); }
 };
+// ---- QR: pasa la clave a otro dispositivo en el fragmento (#) del enlace, que no se envía a ningún servidor ----
+function fromHash() { const h = new URLSearchParams(location.hash.slice(1)); if (!h.get('k')) return; cfg.tok = h.get('k'); if (h.get('r')) cfg.repo = h.get('r'); if (h.get('b')) cfg.branch = h.get('b'); LS.mq_adm_tok = cfg.tok; LS.mq_adm_repo = cfg.repo; LS.mq_adm_branch = cfg.branch; history.replaceState(null, '', location.pathname + location.search); }
+$('bQr').onclick = () => { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '#' + new URLSearchParams({ k: cfg.tok, r: cfg.repo, b: cfg.branch })); q.make(); $('qrBox').innerHTML = q.createSvgTag({ cellSize: 5, margin: 0, scalable: true }); $('qrBox').firstChild.style.width = '280px'; $('qr').hidden = false; $('qr').scrollIntoView(); };
+$('qrClose').onclick = () => { $('qr').hidden = true; $('qrBox').textContent = ''; };
 // ---- ajustes ----
 $('bSet').onclick = () => { $('tok').value = cfg.tok; $('repo').value = cfg.repo; $('branch').value = cfg.branch; $('setup').hidden = !$('setup').hidden; };
-$('bSave').onclick = () => { cfg.tok = $('tok').value.trim(); cfg.repo = $('repo').value.trim(); cfg.branch = $('branch').value.trim() || 'main'; LS.mq_adm_tok = cfg.tok; LS.mq_adm_repo = cfg.repo; LS.mq_adm_branch = cfg.branch; load(); };
-$('bForget').onclick = () => { delete LS.mq_adm_tok; cfg.tok = ''; $('tok').value = ''; $('list').hidden = true; msg('Clave olvidada en este dispositivo.'); };
+$('bSave').onclick = () => { cfg.tok = $('tok').value.trim(); cfg.repo = $('repo').value.trim(); cfg.branch = $('branch').value.trim() || 'main'; LS.mq_adm_tok = cfg.tok; LS.mq_adm_repo = cfg.repo; LS.mq_adm_branch = cfg.branch; $('bQr').hidden = !cfg.tok; load(); };
+$('bForget').onclick = () => { $('bQr').hidden = true; $('qr').hidden = true; delete LS.mq_adm_tok; cfg.tok = ''; $('tok').value = ''; $('list').hidden = true; msg('Clave olvidada en este dispositivo.'); };
 window.addEventListener('beforeunload', e => { if (changed()) { e.preventDefault(); e.returnValue = ''; } });
-load();
+fromHash(); $('bQr').hidden = !cfg.tok; load();
 </script></body></html>

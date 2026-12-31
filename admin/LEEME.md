@@ -1,6 +1,6 @@
 # Panel de profesor (solo para Jose)
 
-Abrir `…/admin/` en la web del juego. Pide una clave de GitHub una sola vez por dispositivo (se guarda solo en el navegador).
+Abrir `…/admin/` en la web del juego. Pide una clave de GitHub una vez; en otros dispositivos se pasa con el botón «Conectar otro dispositivo» (QR).
 
 - **Clave**: GitHub › Settings › Developer settings › Fine-grained tokens › solo el repo `music-quest-game`, permiso *Contents: Read and write*.
 - Añadir (.json o «Nueva»), borrar, reordenar (el orden = nivel de canción), ocultar, editar notas y acordes.
@@ -9,3 +9,6 @@ Abrir `…/admin/` en la web del juego. Pide una clave de GitHub una sola vez po
 
 ## Preparar canciones
 Cada canción es un `.json`: `name`, `bpm`, `audioStart`, `notes` `[["B4",4,4],…]` (nota, pulso de inicio, duración; pulso 0 = primer clic de la cuenta atrás) y `chords` `[[4,"Bm"],…]`.
+
+## Otros dispositivos
+En uno ya conectado: «Conectar otro dispositivo» muestra un QR; escanéalo con el otro. La clave va solo en el enlace (fragmento `#`), nunca en el repo. `qrcode.js` = qrcode-generator (MIT).
