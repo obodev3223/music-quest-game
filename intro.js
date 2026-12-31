@@ -9,12 +9,14 @@ const Intro = (function () {
     { bg: ['#14262e', '#4a7a72'], title: 'La petición', narr: '', cast: { hada: [640, 560, 150], heroe: [1020, 650, 220] }, say: 'El pueblo te necesita. Y yo, que ya no aguanto el silencio. Dame una nota larga para oírte bien.', calib: true }
   ];
   const SKIP = { x: 1090, y: 12, w: 180, h: 44 }, NEXT = { x: 1010, y: 640, w: 240, h: 56 };
+  const IMG = {}; ['intro_1_isla.jpg', 'intro_3_montes.jpg', 'intro_casa.png'].forEach(f => { const im = new Image(); im.onload = () => { IMG[f] = im; }; im.src = 'assets/intro/' + f; });
+  const bgImg = (f, a, dark) => { const im = IMG[f]; if (!im) return false; g.globalAlpha = a; g.drawImage(im, 0, 0, W, H); g.globalAlpha = 1; if (dark) { g.fillStyle = 'rgba(4,8,12,' + dark + ')'; g.fillRect(0, 0, W, H); } return true; };
   let i = 0, st = 0, ok = 0, peak = 0, onEnd = null, fin = 0, said = '';
   function seen() { try { const s = db().students[student]; return !!(s && s.intro); } catch (e) { return false; } }
   function mark() { if (!student) return; const d = db(), s = d.students[student] = d.students[student] || { levels: {} }; s.intro = 1; saveDb(d); }
   function begin(cb) { onEnd = cb || null; state = 'intro'; who.style.display = 'none'; try { newName.style.display = 'none'; } catch (e) {} go(0); }
-  function go(k) { i = k; st = 0; ok = 0; peak = 0; fin = 0; said = ''; PX.scene(SCENES[i].cast); }
-  function finish() { PX.scene(null); mark(); const cb = onEnd; onEnd = null; if (cb) cb(); else toMenu(); }
+  function go(k) { i = k; PX.introBg(k === 1); st = 0; ok = 0; peak = 0; fin = 0; said = ''; PX.scene(SCENES[i].cast); }
+  function finish() { PX.scene(null); PX.introBg(false); mark(); const cb = onEnd; onEnd = null; if (cb) cb(); else toMenu(); }
   function next() { SFX.tick(); if (i + 1 < SCENES.length) go(i + 1); else finish(); }
   function update(dt) {
     st += dt; const sc = SCENES[i], lvl = Viz.level(), p = currentPitch();
@@ -33,16 +35,16 @@ const Intro = (function () {
   }
   function draw() {
     const sc = SCENES[i], fade = Math.min(1, st / 0.8);
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sc.bg[0]); gr.addColorStop(1, sc.bg[1]); if (!PX.on() || i < 3) { g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sc.bg[0]); gr.addColorStop(1, sc.bg[1]); if (!PX.on() || i === 0 || i === 2) { g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     g.textAlign = 'center';
-    if (i === 0) island(0.5 * fade, '#3a444c');
-    if (i === 1) { island(0.6, '#4a5a60'); g.strokeStyle = 'rgba(160,190,200,.5)'; g.lineWidth = 5; g.beginPath(); g.moveTo(560, 330); g.bezierCurveTo(620, 360, 680, 320, 760, 380); g.stroke();
+    if (i === 0 && !bgImg('intro_1_isla.jpg', fade, 0.1)) island(0.5 * fade, '#3a444c');
+    if (i === 1 && !(PX.on() && PX.zoneBg())) { island(0.6, '#4a5a60'); g.strokeStyle = 'rgba(160,190,200,.5)'; g.lineWidth = 5; g.beginPath(); g.moveTo(560, 330); g.bezierCurveTo(620, 360, 680, 320, 760, 380); g.stroke();
       const open = (st % 3) < 0.6; g.fillStyle = '#c9a552'; g.beginPath(); g.arc(640, 300, 22, 0, 7); g.fill(); g.fillStyle = '#e0bd62'; g.beginPath(); g.moveTo(658, 296); g.lineTo(690, open ? 282 : 296); g.lineTo(690, open ? 312 : 298); g.fill();
       if (open) { g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 22px Nunito, system-ui, sans-serif'; g.fillText('…', 720, 300); } }
-    if (i === 2) { for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(26,48,56,' + (0.5 + k * 0.08) + ')'; g.beginPath(); g.moveTo(0, 560); for (let x = 0; x <= W; x += 20) g.lineTo(x, 520 - k * 36 - Math.abs(Math.sin(x / 130 + k)) * 120); g.lineTo(W, 560); g.fill(); }
-      g.fillStyle = '#e0bd62'; g.fillRect(620, 440, 40, 60); g.beginPath(); g.moveTo(610, 440); g.lineTo(640, 410); g.lineTo(670, 440); g.fill();
+    if (i === 2) { const okBg = bgImg('intro_3_montes.jpg', fade, 0.15); if (okBg && IMG['intro_casa.png']) { const c = IMG['intro_casa.png'], gl = 0.5 + 0.2 * Math.sin(st * 2); const rg = g.createRadialGradient(640, 470, 10, 640, 470, 190); rg.addColorStop(0, 'rgba(255,205,110,' + gl + ')'); rg.addColorStop(1, 'rgba(255,205,110,0)'); g.fillStyle = rg; g.fillRect(400, 250, 480, 440); g.drawImage(c, 640 - c.width * 0.45, 560 - c.height * 0.9, c.width * 0.9, c.height * 0.9); const fg = g.createLinearGradient(0, 470, 0, 640); fg.addColorStop(0, 'rgba(190,200,205,0)'); fg.addColorStop(0.5, 'rgba(190,200,205,' + (0.16 + 0.08 * Math.sin(st)) + ')'); fg.addColorStop(1, 'rgba(190,200,205,0)'); g.fillStyle = fg; g.fillRect(0, 470, W, 170); } else for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(26,48,56,' + (0.5 + k * 0.08) + ')'; g.beginPath(); g.moveTo(0, 560); for (let x = 0; x <= W; x += 20) g.lineTo(x, 520 - k * 36 - Math.abs(Math.sin(x / 130 + k)) * 120); g.lineTo(W, 560); g.fill(); }
+      if (!okBg) { g.fillStyle = '#e0bd62'; g.fillRect(620, 440, 40, 60); g.beginPath(); g.moveTo(610, 440); g.lineTo(640, 410); g.lineTo(670, 440); g.fill(); }
       const r = (st * 0.7) % 1; if (st > 0.8) { g.strokeStyle = 'rgba(224,189,98,' + (0.6 * (1 - r)).toFixed(2) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(640, 450, 30 + r * 140, 0, 7); g.stroke(); }
-      g.fillStyle = 'rgba(190,200,205,' + (0.15 + 0.1 * Math.sin(st)) + ')'; g.fillRect(0, 470, W, 120); }
+      if (!okBg) { g.fillStyle = 'rgba(190,200,205,' + (0.15 + 0.1 * Math.sin(st)) + ')'; g.fillRect(0, 470, W, 120); } }
     g.fillStyle = '#f4efe0'; g.font = '800 28px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText((i + 1) + '/' + SCENES.length + ' · ' + sc.title, 24, 40);
     if (sc.narr) { g.save(); g.globalAlpha = fade; g.textAlign = 'center'; g.font = 'italic 800 38px Nunito, system-ui, sans-serif'; g.fillStyle = '#f4efe0'; const ls = wrap(sc.narr, 900); ls.forEach((l, k) => g.fillText(l, 640, 140 + k * 48)); g.restore(); }
     const txt = said || sc.say;
