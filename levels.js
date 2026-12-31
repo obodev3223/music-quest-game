@@ -16,7 +16,7 @@ const DEFAULT_LEVELS = [
 ];
 
 // Los niveles se pueden editar en el juego (Configurar niveles) y se guardan en el dispositivo.
-const LEVELS_KEY = 'hungry_oboe_levels_v1';
+const LEVELS_KEY = 'music_quest_levels_v1';
 function validLevels(a) {
   return Array.isArray(a) && a.length > 0 && a.every(l => l && Array.isArray(l.notes) && l.notes.length >= 1 && l.notes.length <= 6 &&
     l.notes.every(n => /^[A-G][#b]?[0-9]$/.test(n)) && +l.perNote > 0 && +l.tol > 0);
@@ -30,7 +30,6 @@ function loadLevels() {
 function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LEVELS.filter(l => !l.song))); } catch (e) {} }
 let LEVELS = loadLevels();
 // Canciones importadas (songs.js): se añaden al final al arrancar y nunca se guardan con los niveles.
-const isSong = l => !!(l && l.song);
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
 // clouds = nubes que tapan la derecha del pentagrama (en el nivel: las de la base; en una dificultad: nubes extra)

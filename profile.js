@@ -1,16 +1,9 @@
 // Perfil de alumno: avatar ilustrado, instrumento, título, medallas, logros y estadísticas.
 const AVATARS = [   // un mismo joven mago en 12 colores (el color de fondo y del aro distingue cada perfil)
-  { id: 'duck', e: '🧙', c: '#5b44b8' }, { id: 'frog', e: '🧙', c: '#26a69a' }, { id: 'fox', e: '🧙', c: '#ef5350' }, { id: 'panda', e: '🧙', c: '#ffb300' }, { id: 'tiger', e: '🧙', c: '#66bb6a' }, { id: 'owl', e: '🧙', c: '#42a5f5' }, { id: 'octo', e: '🧙', c: '#ec407a' }, { id: 'unicorn', e: '🧙', c: '#ff7043' }, { id: 'rabbit', e: '🧙', c: '#8d6e63' }, { id: 'monkey', e: '🧙', c: '#78909c' }, { id: 'penguin', e: '🧙', c: '#d4e157' }, { id: 'turtle', e: '🧙', c: '#ab47bc' },
+  { id: 'violeta', e: '🧙', c: '#5b44b8' }, { id: 'verdeagua', e: '🧙', c: '#26a69a' }, { id: 'rojo', e: '🧙', c: '#ef5350' }, { id: 'ambar', e: '🧙', c: '#ffb300' }, { id: 'verde', e: '🧙', c: '#66bb6a' }, { id: 'azul', e: '🧙', c: '#42a5f5' }, { id: 'rosa', e: '🧙', c: '#ec407a' }, { id: 'naranja', e: '🧙', c: '#ff7043' }, { id: 'marron', e: '🧙', c: '#8d6e63' }, { id: 'gris', e: '🧙', c: '#78909c' }, { id: 'lima', e: '🧙', c: '#d4e157' }, { id: 'morado', e: '🧙', c: '#ab47bc' },
 ];
-// Instrumentos ilustrados. Por ahora el juego se toca con oboe; el instrumento queda guardado como dato del perfil.
-const INSTR = [
-  { id: 'oboe', n: 'Oboe', c: '#546e7a', draw: 'oboe' }, { id: 'sax', n: 'Saxofón', e: '🎷', c: '#ffb300' }, { id: 'trumpet', n: 'Trompeta', e: '🎺', c: '#ff8f00' },
-  { id: 'violin', n: 'Violín', e: '🎻', c: '#8d6e63' }, { id: 'guitar', n: 'Guitarra', e: '🎸', c: '#ef5350' }, { id: 'piano', n: 'Piano', e: '🎹', c: '#7e57c2' },
-  { id: 'drums', n: 'Batería', e: '🥁', c: '#26a69a' },
-];
-const instrOf = id => INSTR.find(i => i.id === id) || INSTR[0];
 const newName = document.getElementById('newName');
-let draft = { avatar: 'duck', instrument: 'oboe' }, createMsg = '', createBtns = [];
+let draft = { avatar: 'violeta', instrument: 'oboe' }, createMsg = '', createBtns = [];
 function drawOboeIcon(cx, cy, r) {   // oboe dibujado: cuerpo oscuro, llaves doradas, pabellón y lengüeta
   g.save(); g.translate(cx, cy); g.rotate(-Math.PI / 4);
   const L2 = r * 1.5, w = r * 0.2;
@@ -22,18 +15,15 @@ function drawOboeIcon(cx, cy, r) {   // oboe dibujado: cuerpo oscuro, llaves dor
   g.fillRect(w * 0.45, -L2 / 2 + r * 0.45, w * 0.35, r * 0.7);
   g.restore();
 }
-function instrCircle(cx, cy, r, ins, ring) {
-  g.fillStyle = ins.c; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-  if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); }
-  if (ins.draw === 'oboe') drawOboeIcon(cx, cy, r * 1.05);
-  else { g.font = Math.round(r * 1.1) + 'px Nunito, system-ui, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(ins.e, cx, cy + r * 0.38); }
+function oboeCircle(cx, cy, r) {
+  g.fillStyle = '#546e7a'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+  drawOboeIcon(cx, cy, r * 1.05);
 }
 const recentStudent = () => Object.keys(db().students).sort((a, b) => (db().students[b].lastPlayed || 0) - (db().students[a].lastPlayed || 0))[0] || '';
-function setInstrument(id) { if (!student) return; touchProfile(); const d = db(); d.students[student].instrument = id; saveDb(d); }
 let renaming = false;
 function openCreate(rename) {
   renaming = !!rename; draft = { avatar: rename ? avatarOf(student).id : AVATARS[Math.floor(Math.random() * AVATARS.length)].id, instrument: 'oboe' }; createMsg = '';
-  newName.value = rename ? student : ''; newName.style.display = 'block'; who.style.display = 'none'; state = 'create';
+  newName.value = rename ? student : ''; newName.style.display = 'block'; state = 'create';
   setTimeout(() => { newName.focus(); newName.select(); }, 50);
 }
 function finishCreate() {
@@ -41,13 +31,13 @@ function finishCreate() {
   if (!name) { createMsg = 'Escribe tu nombre para continuar'; newName.focus(); return; }
   if (renaming) {
     if (name !== student && db().students[name]) { createMsg = 'Ese nombre ya existe'; return; }
-    { const d = db(); d.students[name] = d.students[student]; if (name !== student) delete d.students[student]; d.students[name].avatar = draft.avatar; d.last = name; saveDb(d); student = name; whoIn.value = name; loadedFor = name; refreshList(); }
+    { const d = db(); d.students[name] = d.students[student]; if (name !== student) delete d.students[student]; d.students[name].avatar = draft.avatar; d.last = name; saveDb(d); student = name; loadedFor = name; }
     newName.style.display = 'none'; renaming = false; state = 'profile'; return;
   }
   if (db().students[name]) { createMsg = 'Ya hay un mago con ese nombre'; return; }
-  newName.style.display = 'none'; student = name; whoIn.value = name;
+  newName.style.display = 'none'; student = name;
   const d = db(); d.students[name] = { levels: {}, avatar: draft.avatar, instrument: 'oboe', created: Date.now(), lastPlayed: Date.now() }; d.last = name; saveDb(d);
-  loadStudent(); sessionSecs = 0; refreshList(); state = 'menu';
+  loadStudent(); sessionSecs = 0; state = 'menu';
 }
 const WZ = {};   // retratos del mago ya coloreados (uno por color)
 function hexRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -106,11 +96,11 @@ function touchProfile() {   // crea o actualiza los datos de perfil (se llama al
   d.last = student; saveDb(d);
 }
 function setAvatar(id) { if (!student) return; touchProfile(); const d = db(); d.students[student].avatar = id; saveDb(d); }
-function switchStudent(name) { student = name; whoIn.value = name; loadStudent(); sessionSecs = 0; profDel = null; }
+function switchStudent(name) { student = name; loadStudent(); sessionSecs = 0; profDel = null; }
 function deleteProfile(name) {
   const d = db(); delete d.students[name]; if (d.last === name) d.last = ''; saveDb(d);
-  if (student === name) { student = ''; whoIn.value = ''; S = null; A = null; loadedFor = null; }
-  profDel = null; refreshList();
+  if (student === name) { student = ''; S = null; A = null; loadedFor = null; }
+  profDel = null;
 }
 function medalColors(stars) { return stars >= 3 ? ['#ffd54f', '#ff8f00'] : stars === 2 ? ['#eceff1', '#90a4ae'] : stars === 1 ? ['#d7915a', '#8d5524'] : null; }
 
@@ -118,11 +108,6 @@ function pbtn(x, y, w, h, text, fn, opt = {}) {
   g.fillStyle = opt.fill || '#2d2358'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = (opt.font || 20) + 'px Nunito, system-ui, sans-serif'; g.fillText(text, x + w / 2, y + h / 2 + 7);
   profBtns.push({ x, y, w, h, fn });
-}
-function avatarCircle(cx, cy, r, av, ring) {
-  g.fillStyle = av.c; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-  if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); }
-  g.font = Math.round(r * 1.1) + 'px Nunito, system-ui, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(av.e, cx, cy + r * 0.38);
 }
 function drawProfile() {
   profBtns = [];
@@ -142,7 +127,7 @@ function drawProfile() {
   pbtn(150, 490, 200, 40, '✏ Cambiar nombre', () => openCreate(true), { font: 18 });
   // instrumento
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText('Tu instrumento legendario', 480, 126);
-  instrCircle(520, 192, 44, INSTR[0], true);
+  oboeCircle(520, 192, 44);
   g.fillStyle = '#ffe9b8'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.fillText('Oboe', 590, 186);
   g.fillStyle = '#c8c2b0'; g.font = '18px Nunito, system-ui, sans-serif'; g.fillText('Cada nota que aciertas despierta su gema.', 590, 216);
   g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText('Color de tu mago', 480, 262);

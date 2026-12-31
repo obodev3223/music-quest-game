@@ -1,9 +1,7 @@
 // Audio del juego: reloj musical (metrónomo / base) sincronizado con el contexto de audio.
 // El mismo AudioContext se comparte con el micrófono.
 let actx = null, clockT0 = 0, clockBpm = 60, clockTimer = null, clockBeat = 0;
-let mixMode = (function () { try { return localStorage.getItem('hungry_oboe_mix') || 'metro'; } catch (e) { return 'metro'; } })();
-const MIX_NAMES = { metro: 'Metrónomo', base: 'Base musical', off: 'Sin sonido' };
-function cycleMix() { mixMode = mixMode === 'metro' ? 'base' : mixMode === 'base' ? 'off' : 'metro'; try { localStorage.setItem('hungry_oboe_mix', mixMode); } catch (e) {} }
+let mixMode = (function () { try { return localStorage.getItem('music_quest_mix') || 'metro'; } catch (e) { return 'metro'; } })();
 
 function ensureAudio() {
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -16,7 +14,6 @@ function env(osc, time, dur, vol) {
   osc.connect(gn).connect(actx.destination); osc.start(time); osc.stop(time + dur + 0.02);
 }
 function click(time, accent) { const o = actx.createOscillator(); o.type = 'square'; o.frequency.value = accent ? 1500 : 1000; env(o, time, 0.05, accent ? 0.25 : 0.15); }
-function bassNote(time, freq, dur) { const o = actx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq; env(o, time, dur, 0.35); }
 function hat(time) {
   const len = 0.04, buf = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -104,8 +101,8 @@ function startSong(buf, fileOff) {
 function stopSong() { songMode = false; if (songSrc) { try { songSrc.stop(); } catch (e) {} songSrc = null; } }
 // Posición actual en pulsos (0 = primer pulso de la cuenta atrás)
 // Se resta la latencia de salida (lo que se ve va con lo que se OYE) más un ajuste fino del usuario (ms, opciones)
-let syncMs = (function () { try { return +localStorage.getItem('hungry_oboe_sync_ms') || 0; } catch (e) { return 0; } })();
-function setSyncMs(v) { syncMs = Math.max(-300, Math.min(300, v)); try { localStorage.setItem('hungry_oboe_sync_ms', String(syncMs)); } catch (e) {} }
+let syncMs = (function () { try { return +localStorage.getItem('music_quest_sync_ms') || 0; } catch (e) { return 0; } })();
+function setSyncMs(v) { syncMs = Math.max(-300, Math.min(300, v)); try { localStorage.setItem('music_quest_sync_ms', String(syncMs)); } catch (e) {} }
 function outLatency() { return (actx.outputLatency || actx.baseLatency || 0) + syncMs / 1000; }
 function beatNow() { return (actx.currentTime - outLatency() - clockT0) * clockBpm / 60; }
 

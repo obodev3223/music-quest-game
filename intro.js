@@ -14,7 +14,7 @@ const Intro = (function () {
   let i = 0, st = 0, ok = 0, peak = 0, onEnd = null, fin = 0, said = '';
   function seen() { try { const s = db().students[student]; return !!(s && s.intro); } catch (e) { return false; } }
   function mark() { if (!student) return; const d = db(), s = d.students[student] = d.students[student] || { levels: {} }; s.intro = 1; saveDb(d); }
-  function begin(cb) { onEnd = cb || null; state = 'intro'; who.style.display = 'none'; try { newName.style.display = 'none'; } catch (e) {} go(0); }
+  function begin(cb) { onEnd = cb || null; state = 'intro'; try { newName.style.display = 'none'; } catch (e) {} go(0); }
   function go(k) { i = k; PX.introBg(k === 1); st = 0; ok = 0; peak = 0; fin = 0; said = ''; PX.scene(SCENES[i].cast); }
   function finish() { PX.scene(null); PX.introBg(false); mark(); const cb = onEnd; onEnd = null; if (cb) cb(); else toMenu(); }
   function next() { SFX.tick(); if (i + 1 < SCENES.length) go(i + 1); else finish(); }
