@@ -83,7 +83,7 @@ const PX = (function () {
   function apply() { if (!ready || shown === want) return; shown = want; app.canvas.style.display = want ? 'block' : 'none'; if (want) app.ticker.start(); else app.ticker.stop(); }
   function tick(dt) {
     T += dt;
-    if (bgColor) { const on = playing || !!scene; bgGray.visible = bgColor.visible = bgColor.shade.visible = on; bgColor.alpha = zoneK; }
+    if (bgColor) { const on = playing || (!!scene && Object.keys(scene).length > 0); bgGray.visible = bgColor.visible = bgColor.shade.visible = on; bgColor.alpha = zoneK; }
     for (const k in actors) { const a = actors[k]; a.update(dt); if (k === 'monstruo' && !scene) { a.mult = 1 + 0.9 * growK; a.sprite.scale.set(a.base * a.mult * (a.sprite.scale.x < 0 ? -1 : 1), a.base * a.mult); a.sprite.tint = growK > 0.66 ? 0xffb0a0 : growK > 0.33 ? 0xffd8cc : 0xffffff; } const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); a.sprite.visible = playing || !!sp; }
     rays.children.forEach((r, i) => { r.rotation = r.baseRot + Math.sin(T * 0.12 + r.ph) * 0.05; r.alpha = 0.035 + 0.025 * Math.sin(T * 0.4 + r.ph); });
     for (const s of motes) { s.y += s.vy * dt; s.x += Math.sin(T * 0.5 + s.ph) * 6 * dt; if (s.y < -20) { s.y = H + 20; s.x = Math.random() * W; }
