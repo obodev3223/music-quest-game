@@ -9,7 +9,7 @@ const norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!dir || !code) { console.error('Uso: node tools/pack-songs.js <carpeta> <código> [salida]'); process.exit(1); }
   const songs = [], audios = [];
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
-    const json = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), a = fs.readFileSync(path.join(dir, json.audio));
+    const json = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), a = json.audio ? fs.readFileSync(path.join(dir, json.audio)) : Buffer.alloc(0);
     songs.push({ json, size: a.length, mime: /\.m4a$/i.test(json.audio) ? 'audio/mp4' : /\.wav$/i.test(json.audio) ? 'audio/wav' : 'audio/mpeg' }); audios.push(a);
   }
   const head = Buffer.from(JSON.stringify({ songs })), len = Buffer.alloc(4); len.writeUInt32BE(head.length);

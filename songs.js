@@ -14,7 +14,7 @@ const Songs = (function () {
     const j = rec.json, uniq = [...new Set(j.notes.map(n => n[0]))].sort((a, b) => parse(a).midi - parse(b).midi);
     const cnt = {}; j.notes.forEach(n => cnt[n[0]] = (cnt[n[0]] || 0) + 1);
     return { name: j.name, song: true, songId: rec.id, notes: uniq, perNote: Math.max.apply(null, Object.values(cnt)), tol: j.tol || 30, hold: 0, speed: 0, spawn: 0,
-      rhythm: true, bpm: j.bpm, figs: [1], cover: j.cover || 0.6, gap: 0, lives: j.lives || 6, songNotes: j.notes, audioStart: j.audioStart || 0 };
+      hasAudio: !!(rec.audio && rec.audio.byteLength > 0), rhythm: true, bpm: j.bpm, figs: [1], cover: j.cover || 0.6, gap: 0, lives: j.lives || 6, songNotes: j.notes, audioStart: j.audioStart || 0 };
   }
   function validJson(j) { return j && typeof j.name === 'string' && +j.bpm > 0 && Array.isArray(j.notes) && j.notes.length > 0 && j.notes.every(n => /^[A-G][#b]?[0-9]$/.test(n[0]) && n[1] >= 0 && n[2] > 0) && new Set(j.notes.map(n => n[0])).size <= 6; }
   const ITER = 600000, norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, ''), CODE_KEY = 'mq_class_code';
@@ -61,6 +61,9 @@ const Songs = (function () {
     },
     remove(id) { return tx('readwrite', s => s.delete(id)).then(() => { const k = LEVELS.findIndex(l => l.songId === id); if (k >= 0) LEVELS.splice(k, 1); }); },
     buffer(id) { return bufs[id] ? Promise.resolve(bufs[id]) : tx('readonly', s => s.get(id)).then(r => { if (!r) throw 0; return ensureAudio().decodeAudioData(r.audio.slice(0)); }).then(b => bufs[id] = b); },
+    // Música: 'juego' = base y armonía del propio juego siguiendo las notas (por defecto); 'original' = el audio importado
+    original(l) { try { return !!l.hasAudio && localStorage.getItem('mq_song_mode') === 'original'; } catch (e) { return false; } },
+    toggleMode() { try { localStorage.setItem('mq_song_mode', localStorage.getItem('mq_song_mode') === 'original' ? 'juego' : 'original'); } catch (e) {} },
     adj(id) { try { return +localStorage.getItem('mq_song_adj_' + id) || 0; } catch (e) { return 0; } },   // segundos; + = la música suena más tarde
     setAdj(id, v) { try { localStorage.setItem('mq_song_adj_' + id, String(Math.round(v * 100) / 100)); } catch (e) {} },
   };

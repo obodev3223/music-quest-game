@@ -134,13 +134,15 @@ function setPause(v) {
 }
 const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#2f6f70' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
   .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 300 + i * 80, w: 320, h: 66 }))
-  .concat(L && L.song ? [{ t: '◀ −0,05 s', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) - 0.05), col: '#3a4a56', x: W / 2 - 160, y: 545, w: 150, h: 50 }, { t: '+0,05 s ▶', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) + 0.05), col: '#3a4a56', x: W / 2 + 10, y: 545, w: 150, h: 50 }] : []);
+  .concat(L && L.song && L.hasAudio ? [{ t: '', fn: () => Songs.toggleMode(), col: 'transparent', x: W / 2 - 160, y: 534, w: 320, h: 40 }] : [])
+  .concat(L && L.song && Songs.original(L) ? [{ t: '◀ −0,05 s', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) - 0.05), col: '#3a4a56', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+0,05 s ▶', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) + 0.05), col: '#3a4a56', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : []);
 function drawPause() {
   g.fillStyle = 'rgba(6,14,24,.72)'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4efe0'; g.textAlign = 'center';
   g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('Pausa', W / 2, 250);
   for (const b of pauseBtns()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
-  g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 660);
-  if (L && L.song) { g.fillText('Sincronía del audio: ' + (Songs.adj(L.songId) >= 0 ? '+' : '') + Songs.adj(L.songId).toFixed(2).replace('.', ',') + ' s (+ = la música suena más tarde)', W / 2, 622); g.fillText('Pulsa Reiniciar para aplicarla', W / 2, 642); }
+  g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 705);
+  if (L && L.song && L.hasAudio) { const b = { t: '🎵 Música: ' + (Songs.original(L) ? 'audio original' : 'la del juego'), fn: () => Songs.toggleMode(), col: '#3a4a56', x: W / 2 - 160, y: 534, w: 320, h: 40 }; g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(b.t, W / 2, b.y + 28); g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; }
+  if (L && L.song && Songs.original(L)) { g.fillText('Sincronía del audio: ' + (Songs.adj(L.songId) >= 0 ? '+' : '') + Songs.adj(L.songId).toFixed(2).replace('.', ',') + ' s (+ = la música suena más tarde)', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarla', W / 2, 678); }
 }
 function startLevel(i, df) {
   ensureStudent(); touchProfile();
@@ -151,14 +153,15 @@ function startLevel(i, df) {
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset(); Harm.reset();
   baseStyle = baseFor(L, i);
   songIdx = 0; waitSong = false; stopSong();
-  if (L.song) {   // canción del libro: espera a decodificar el audio y arranca reloj + audio a la vez
+  if (L.song && Songs.original(L)) {   // canción con su audio original: espera a decodificar el audio y arranca reloj + audio a la vez
     ensureAudio(); waitSong = true; const mine = L;
     Songs.buffer(L.songId).catch(() => null).then(buf => {
       if (L !== mine || state !== 'play') return; waitSong = false; startClock(mine.bpm);
       if (buf) startSong(buf, mine.audioStart - Songs.adj(mine.songId));
     });
   }
-  else if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
+  else if (L.rhythm) { if (L.song) L.songNotes.forEach(s => Harm.note(s[1], parse(s[0]).midi));   // base del juego: la armonía sigue las notas de la canción
+    if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
     if (actx || mixMode !== 'off') startClock(bpmNow(), true); else beatFb = -0.3 * bpmNow() / 60;
     nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
