@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Music Quest · Panel de profesor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#16202a;color:#e8eef3}
+header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#0f1820;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}main{padding:16px;max-width:1100px;margin:auto}
+button,input,textarea,select{font:inherit;border-radius:8px;border:1px solid #3a4a56;background:#223140;color:#e8eef3;padding:8px 10px}
+button{cursor:pointer;background:#2f6f9f;border-color:#2f6f9f}button.g{background:#223140;border-color:#3a4a56}button.r{background:#8a2f2f;border-color:#8a2f2f}
+button:disabled{opacity:.4;cursor:default}.pub{background:#2e8b57;border-color:#2e8b57}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #2c3b49;text-align:left;vertical-align:middle}
+td.a{white-space:nowrap}input[type=number]{width:64px}.muted{color:#8fa3b3;font-size:14px}.warn{color:#ffd37a}
+.card{background:#1d2a36;border-radius:12px;padding:14px;margin:12px 0}label{display:block;margin:8px 0 3px;color:#a9bccb;font-size:14px}
+textarea{width:100%;font-family:ui-monospace,monospace;min-height:150px}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:260px}
+#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;max-width:90%;display:none}
+iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin-top:8px}.dirty{color:#ffd37a}
+</style></head><body>
+<header><h1>🎼 Music Quest · Canciones <span id="dirty" class="dirty"></span></h1>
+<button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
+<button class="g" id="bAdd">⬆ Añadir .json</button><button class="pub" id="bPub" disabled>Publicar cambios</button>
+<input type="file" id="fAdd" accept=".json,application/json" multiple hidden><input type="file" id="fPdf" accept="application/pdf" hidden></header>
+<main>
+<div id="setup" class="card" hidden>
+ <b>Clave de acceso (una vez por dispositivo)</b>
+ <p class="muted">Una clave de GitHub (<i>fine-grained token</i>) con permiso «Contents: Read and write» solo sobre el repositorio del juego. Se guarda únicamente en este navegador; nunca se sube a ningún sitio.</p>
+ <label>Clave</label><input id="tok" type="password" style="width:100%" autocomplete="off">
+ <div class="row"><div><label>Repositorio</label><input id="repo" style="width:100%"></div><div><label>Rama que publica la web</label><input id="branch" style="width:100%"></div></div>
+ <p><button id="bSave">Guardar y cargar</button> <button class="g" id="bForget">Olvidar clave de este dispositivo</button></p>
+</div>
+<div id="list" class="card" hidden>
+ <table><thead><tr><th>Nivel</th><th>Canción</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="muted">El orden de la lista es el orden de los niveles de canción en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
+ <p class="muted warn">Los PDF se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a asociarlos.</p>
+</div>
+<div id="ed" class="card" hidden>
+ <b id="edTitle"></b>
+ <div class="row"><div><label>Nombre</label><input id="eName" style="width:100%"></div><div><label>Pulsos por minuto</label><input id="eBpm" type="number" step="0.01"></div><div><label>Segundo del audio donde cae el pulso 0</label><input id="eAs" type="number" step="0.01"></div></div>
+ <div class="row"><div><label>Notas (una por línea: nota pulso duración, p. ej. «B4 4 4»)</label><textarea id="eNotes"></textarea></div>
+ <div><label>Acordes (uno por línea: pulso acorde, p. ej. «4 Bm»)</label><textarea id="eChords"></textarea></div></div>
+ <p class="muted">Pulso 0 = primer clic de la cuenta atrás (4 pulsos). Acordes: A–G con #, b, m, 7, maj7, dim, sus4…</p>
+ <p><button id="eOk">Aplicar</button> <button class="g" id="eCancel">Cancelar</button> <span id="eErr" class="warn"></span></p>
+ <div id="pdfBox" hidden><b>PDF de apoyo</b> <a id="pdfLink" target="_blank" style="color:#7fc4ff">abrir en otra pestaña</a><iframe id="pdfFrame"></iframe></div>
+</div>
+</main><div id="msg"></div>
+<script>
+const $ = id => document.getElementById(id), LS = localStorage;
+const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
+const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cancion';
+let index = [], songs = {}, orig = {}, origIndex = '[]', deleted = new Set(), editing = null, busy = false;   // index: [{file, hidden?}]
+function msg(t, ms = 4000) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); if (ms) msg.t = setTimeout(() => m.style.display = 'none', ms); }
+// ---- PDFs: solo en este dispositivo (IndexedDB) ----
+const pdb = () => new Promise((res, rej) => { const r = indexedDB.open('mq_admin_pdfs', 1); r.onupgradeneeded = () => r.result.createObjectStore('pdf'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const ptx = (mode, fn) => pdb().then(db => new Promise((res, rej) => { const t = db.transaction('pdf', mode), q = fn(t.objectStore('pdf')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+let pdfSet = new Set();
+const loadPdfKeys = () => ptx('readonly', s => s.getAllKeys()).then(k => { pdfSet = new Set(k); }).catch(() => {});
+// ---- GitHub ----
+const gh = (path, opt = {}) => fetch('https://api.github.com/repos/' + cfg.repo + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + cfg.tok, Accept: 'application/vnd.github+json' }, opt.headers || {}) }))
+  .then(async r => { if (!r.ok) { const e = new Error(r.status === 401 || r.status === 403 ? 'La clave no vale o no tiene permiso (Contents: Read and write).' : r.status === 404 ? 'No se encuentra el archivo, el repositorio o la rama.' : 'GitHub respondió ' + r.status + '.'); e.status = r.status; throw e; } return r; });
+const getFile = path => gh('/contents/' + path + '?ref=' + encodeURIComponent(cfg.branch), { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).then(r => r.text());
+function validSong(j) {
+  if (!j || typeof j.name !== 'string' || !j.name.trim()) return 'Falta el nombre.';
+  if (!(+j.bpm > 0)) return 'Los pulsos por minuto deben ser mayores que 0.';
+  if (!Array.isArray(j.notes) || !j.notes.length) return 'No hay notas.';
+  if (!j.notes.every(n => Array.isArray(n) && /^[A-G][#b]?[0-9]$/.test(n[0]) && n[1] >= 0 && n[2] > 0)) return 'Hay una nota mal escrita (formato: B4 4 4).';
+  if (new Set(j.notes.map(n => n[0])).size > 6) return 'El juego admite como máximo 6 notas distintas.';
+  if (j.chords && !j.chords.every(c => Array.isArray(c) && c[0] >= 0 && /^[A-G][#b]?(m|maj|min|dim|aug|sus)?[0-9]*(maj7|sus[24])?(\/[A-G][#b]?)?$/.test(c[1]))) return 'Hay un acorde mal escrito.';
+  return '';
+}
+async function load() {
+  if (!cfg.tok) { $('setup').hidden = false; return; }
+  msg('Cargando…', 0);
+  try {
+    let idx = []; try { idx = JSON.parse(await getFile('songs/index.json')); } catch (e) { if (e.status !== 404) throw e; }
+    index = (Array.isArray(idx) ? idx : idx.songs || []).map(e => typeof e === 'string' ? { file: e } : e);
+    songs = {}; orig = {}; deleted = new Set();
+    await Promise.all(index.map(async e => { try { const t = await getFile('songs/' + e.file); songs[e.file] = JSON.parse(t); orig[e.file] = JSON.stringify(songs[e.file]); } catch (x) { e.missing = true; } }));
+    index = index.filter(e => !e.missing); origIndex = JSON.stringify(index);
+    await loadPdfKeys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
+  } catch (e) { msg(e.message, 8000); $('setup').hidden = false; }
+}
+function changed() { return JSON.stringify(index) !== origIndex || deleted.size > 0 || Object.keys(songs).some(f => JSON.stringify(songs[f]) !== orig[f]); }
+function render() {
+  const tb = $('rows'); tb.textContent = '';
+  index.forEach((e, i) => {
+    const j = songs[e.file], tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
+    const pos = document.createElement('input'); pos.type = 'number'; pos.min = 1; pos.max = index.length; pos.value = i + 1;
+    pos.onchange = () => { const k = Math.max(1, Math.min(index.length, +pos.value || 1)) - 1; index.splice(k, 0, index.splice(i, 1)[0]); render(); };
+    td().appendChild(pos);
+    const n = td(); n.textContent = j.name; n.style.fontWeight = 600;
+    const c = td(); c.textContent = j.notes.length + ' notas · ' + ((j.chords || []).length ? j.chords.length + ' acordes' : 'sin acordes'); c.className = 'muted';
+    const v = td(), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !e.hidden; cb.onchange = () => { if (cb.checked) delete e.hidden; else e.hidden = true; refresh(); }; v.appendChild(cb);
+    const p = td(); const has = pdfSet.has(e.file);
+    const bp = document.createElement('button'); bp.className = 'g'; bp.textContent = has ? '📄 Ver' : '＋ PDF'; bp.onclick = () => has ? openEd(e.file, true) : attachPdf(e.file); p.appendChild(bp);
+    if (has) { const x = document.createElement('button'); x.className = 'g'; x.textContent = '✕'; x.title = 'Quitar PDF de este dispositivo'; x.onclick = () => ptx('readwrite', s => s.delete(e.file)).then(loadPdfKeys).then(render); p.appendChild(x); }
+    const a = td(); a.className = 'a';
+    const be = document.createElement('button'); be.textContent = '✎ Editar'; be.onclick = () => openEd(e.file); a.appendChild(be);
+    const bd = document.createElement('button'); bd.className = 'r'; bd.textContent = '🗑'; bd.title = 'Borrar'; bd.onclick = () => { if (confirm('¿Borrar «' + j.name + '»? Se quitará del juego al publicar.')) { index.splice(i, 1); delete songs[e.file]; deleted.add(e.file); render(); } }; a.appendChild(bd);
+    tb.appendChild(tr);
+  });
+  refresh();
+}
+function refresh() { $('bPub').disabled = busy || !changed(); $('dirty').textContent = changed() ? '· cambios sin publicar' : ''; }
+function attachPdf(file) { $('fPdf').onchange = async () => { const f = $('fPdf').files[0]; $('fPdf').value = ''; if (!f) return; await ptx('readwrite', s => s.put(f, file)); await loadPdfKeys(); render(); msg('PDF guardado solo en este dispositivo.'); }; $('fPdf').click(); }
+// ---- editor ----
+async function openEd(file, pdfOnly) {
+  editing = file; const j = songs[file];
+  $('edTitle').textContent = 'Editar: ' + j.name; $('eName').value = j.name; $('eBpm').value = j.bpm; $('eAs').value = j.audioStart || 0;
+  $('eNotes').value = j.notes.map(n => n.join(' ')).join('\n'); $('eChords').value = (j.chords || []).map(c => c.join(' ')).join('\n'); $('eErr').textContent = '';
+  $('ed').hidden = false; const box = $('pdfBox'), fr = $('pdfFrame');
+  if (pdfSet.has(file)) { const blob = await ptx('readonly', s => s.get(file)); const u = URL.createObjectURL(blob); fr.src = u; $('pdfLink').href = u; box.hidden = false; } else { fr.removeAttribute('src'); box.hidden = true; }
+  $('ed').scrollIntoView({ behavior: 'smooth' });
+}
+$('eCancel').onclick = () => { $('ed').hidden = true; editing = null; };
+$('eOk').onclick = () => {
+  const parse = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(/\s+/));
+  const j = Object.assign({}, songs[editing], { name: $('eName').value.trim(), bpm: +$('eBpm').value, audioStart: +$('eAs').value || 0,
+    notes: parse($('eNotes').value).map(p => [p[0], +p[1], +p[2]]) });
+  const ch = parse($('eChords').value).map(p => [+p[0], p[1]]); if (ch.length) j.chords = ch; else delete j.chords;
+  const err = validSong(j); if (err) { $('eErr').textContent = err; return; }
+  songs[editing] = j; $('ed').hidden = true; editing = null; render();
+};
+// ---- añadir / nueva ----
+function addSong(j) {
+  let f = slug(j.name) + '.json', k = 2; while (songs[f]) f = slug(j.name) + '-' + k++ + '.json';
+  songs[f] = j; deleted.delete(f); index.push({ file: f }); return f;
+}
+$('bAdd').onclick = () => $('fAdd').click();
+$('fAdd').onchange = async () => { let n = 0; for (const f of $('fAdd').files) { try { const j = JSON.parse(await f.text()), err = validSong(j); if (err) throw new Error(err); delete j.audio; addSong(j); n++; } catch (e) { msg(f.name + ': ' + (e.message || 'no es un .json válido'), 7000); } } $('fAdd').value = ''; if (n) { render(); msg(n + ' canción(es) añadida(s). Recuerda publicar.'); } };
+$('bNew').onclick = () => { const f = addSong({ name: 'Canción nueva', bpm: 80, audioStart: 0, notes: [['G4', 4, 4]] }); render(); openEd(f); };
+// ---- publicar: un solo commit con index.json + canciones cambiadas/borradas ----
+$('bPub').onclick = async () => {
+  if (busy) return; busy = true; refresh(); msg('Publicando…', 0);
+  try {
+    const entries = [{ path: 'songs/index.json', mode: '100644', type: 'blob', content: JSON.stringify(index.map(e => e.hidden ? e : e.file), null, 1) + '\n' }];
+    for (const f of Object.keys(songs)) if (JSON.stringify(songs[f]) !== orig[f]) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', content: JSON.stringify(songs[f]) + '\n' });
+    for (const f of deleted) if (orig[f] !== undefined) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', sha: null });
+    const ref = await (await gh('/git/ref/heads/' + encodeURIComponent(cfg.branch).replace(/%2F/g, '/'), { cache: 'no-store' })).json();
+    const base = await (await gh('/git/commits/' + ref.object.sha)).json();
+    const tree = await (await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree: entries }) })).json();
+    const com = await (await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Panel de profesor: canciones actualizadas', tree: tree.sha, parents: [ref.object.sha] }) })).json();
+    await gh('/git/refs/heads/' + cfg.branch, { method: 'PATCH', body: JSON.stringify({ sha: com.sha }) });
+    busy = false; await load(); msg('Publicado. La web se actualiza en 1-2 minutos.', 8000);
+  } catch (e) { busy = false; refresh(); msg('No se pudo publicar: ' + e.message, 9000); }
+};
+// ---- ajustes ----
+$('bSet').onclick = () => { $('tok').value = cfg.tok; $('repo').value = cfg.repo; $('branch').value = cfg.branch; $('setup').hidden = !$('setup').hidden; };
+$('bSave').onclick = () => { cfg.tok = $('tok').value.trim(); cfg.repo = $('repo').value.trim(); cfg.branch = $('branch').value.trim() || 'main'; LS.mq_adm_tok = cfg.tok; LS.mq_adm_repo = cfg.repo; LS.mq_adm_branch = cfg.branch; load(); };
+$('bForget').onclick = () => { delete LS.mq_adm_tok; cfg.tok = ''; $('tok').value = ''; $('list').hidden = true; msg('Clave olvidada en este dispositivo.'); };
+window.addEventListener('beforeunload', e => { if (changed()) { e.preventDefault(); e.returnValue = ''; } });
+load();
+</script></body></html>

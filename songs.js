@@ -45,8 +45,10 @@ const Songs = (function () {
     // Carga al arrancar: añade las canciones guardadas al final de LEVELS
     load() {
       // 1) canciones de la web (songs/index.json: notas y acordes, sin audio)  2) canciones/audio importados en este dispositivo (el mp3 original solo existe aquí)
-      const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => Promise.all(list.map(f => fetch('songs/' + f, { cache: 'no-cache' }).then(r => r.json()))))
-        .then(js => { for (const j of js) if (validJson(j)) { const rec = { id: slug(j.name), json: j, audio: null }; if (!LEVELS.some(l => l.songId === rec.id)) LEVELS.push(levelOf(rec)); } }).catch(() => {});
+      // songs/index.json lo publica el panel de profesor (admin/): lista ordenada (el orden = nivel); cada entrada es "archivo.json" o { file, hidden }. Se lee en cada carga.
+      const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) ? list : list.songs || []).map(e => typeof e === 'string' ? { file: e } : e).filter(e => e && e.file && !e.hidden))
+        .then(list => Promise.all(list.map(e => fetch('songs/' + e.file, { cache: 'no-cache' }).then(r => r.json()).catch(() => null))))
+        .then(js => { for (const j of js) if (j && validJson(j)) { const rec = { id: slug(j.name), json: j, audio: null }; if (!LEVELS.some(l => l.songId === rec.id)) LEVELS.push(levelOf(rec)); } }).catch(() => {});
       const cached = web.then(() => tx('readonly', s => s.getAll())).then(all => { for (const r of all || []) { const k = LEVELS.findIndex(l => l.songId === r.id); if (k < 0) LEVELS.push(levelOf(r)); else if (r.audio && r.audio.byteLength) LEVELS[k] = levelOf(r); } return (all || []).length; }).catch(() => 0);
       let code = null; try { code = localStorage.getItem(CODE_KEY); } catch (e) {}
       return cached.then(n => code ? fetchPack().then(b => decryptPack(b, code)).then(store).catch(() => n) : n);   // con código guardado, se actualizan solas
