@@ -15,20 +15,7 @@ const DEFAULT_LEVELS = [
   { name: 'Ritmo con más notas',    notes: ['A4', 'B4', 'C5', 'D5'],       perNote: 4, tol: 25, hold: 0, speed: 0, spawn: 0, rhythm: true, bpm: 72, figs: [1, 1, 2], cover: 0.65, gap: 0, lives: 6 },
 ];
 
-// Los niveles se pueden editar en el juego (Configurar niveles) y se guardan en el dispositivo.
-const LEVELS_KEY = 'music_quest_levels_v1';
-function validLevels(a) {
-  return Array.isArray(a) && a.length > 0 && a.every(l => l && Array.isArray(l.notes) && l.notes.length >= 1 && l.notes.length <= 6 &&
-    l.notes.every(n => /^[A-G][#b]?[0-9]$/.test(n)) && +l.perNote > 0 && +l.tol > 0);
-}
-// Niveles guardados con el nombre antiguo (maxMisses = fallos permitidos) pasan a vidas (fallos permitidos + 1).
-function migrateLevels(a) { for (const l of a) if (l.lives === undefined && l.maxMisses !== undefined) { l.lives = l.maxMisses ? l.maxMisses + 1 : 0; delete l.maxMisses; } return a; }
-function loadLevels() {
-  try { const a = JSON.parse(localStorage.getItem(LEVELS_KEY)); if (validLevels(a)) return migrateLevels(a); } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_LEVELS));
-}
-function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LEVELS.filter(l => !l.song))); } catch (e) {} }
-let LEVELS = loadLevels();
+let LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
 // Canciones importadas (songs.js): se añaden al final al arrancar y nunca se guardan con los niveles.
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.

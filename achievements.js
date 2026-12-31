@@ -2,7 +2,7 @@
 let S = null, A = null, loadedFor = null, sessionSecs = 0, saveT = 0, achT = 0, toasts = [];
 const newStats = () => ({ hits: 0, perfect: 0, fast: 0, streak: 0, bestStreak: 0, onsets: 0, high: 0, top: 0, days: {}, f: {} });
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const tracking = () => !fromConfig && student && S;
+const tracking = () => student && S;
 
 function loadStudent() {
   const s = db().students[student];

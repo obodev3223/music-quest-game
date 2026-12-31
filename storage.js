@@ -5,7 +5,7 @@
   const OLD = 'hungry_oboe_', NEW = 'music_quest_';
   const AVATAR = { duck: 'violeta', frog: 'verdeagua', fox: 'rojo', panda: 'ambar', tiger: 'verde', owl: 'azul', octo: 'rosa', unicorn: 'naranja', rabbit: 'marron', monkey: 'gris', penguin: 'lima', turtle: 'morado' };
   try {
-    for (const k of ['v1', 'levels_v1', 'mix', 'sync_ms', 'unlock', 'a4', 'keysound', 'harm', 'sfx']) {
+    for (const k of ['v1', 'mix', 'sync_ms', 'a4', 'harm', 'sfx']) {
       const v = localStorage.getItem(OLD + k);
       if (v !== null && localStorage.getItem(NEW + k) === null) localStorage.setItem(NEW + k, v);
     }

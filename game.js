@@ -62,31 +62,8 @@ function drawClouds() {
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
 let audioCtx, analyser, abuf, micOn = false;
 const keys = {};
-// Desarrollo: al pulsar la tecla de una nota (1, 2, 3… o Q) suena su entonación mientras se mantiene, para oírla junto a la base.
-let keySound = (function () { try { return localStorage.getItem('music_quest_keysound') === '1'; } catch (e) { return false; } })();
-function setKeySound(on) { keySound = on; if (!on) stopKeyTones(); try { localStorage.setItem('music_quest_keysound', on ? '1' : '0'); } catch (e) {} }
-const keyTones = {};
-function keyMidi(k) {
-  if (!(L && state === 'play') || !bins) return null;
-  if (/^[1-9]$/.test(k) && bins[+k - 1]) return bins[+k - 1].midi + 0;
-  if (k === 'q' && bins[0]) return bins[0].midi + 0.4; // desafinada +40 cents
-  return null;
-}
-function startKeyTone(k) {
-  const m = keyMidi(k); if (m === null || !keySound || !actx || actx.state !== 'running' || keyTones[k]) return;
-  const t = actx.currentTime, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
-  o.type = 'triangle'; o.frequency.value = A4 * Math.pow(2, (m - 69) / 12); f.type = 'lowpass'; f.frequency.value = 2200;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.03);
-  o.connect(f).connect(g).connect(actx.destination); o.start(t); keyTones[k] = { o, g };
-}
-function stopKeyTone(k) {
-  const n = keyTones[k]; if (!n) return; delete keyTones[k]; const t = actx.currentTime;
-  n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(Math.max(n.g.gain.value, 0.0002), t); n.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); n.o.stop(t + 0.08);
-}
-function stopKeyTones() { Object.keys(keyTones).forEach(stopKeyTone); }
-addEventListener('keydown', e => { keys[e.key] = true; if (!e.repeat) startKeyTone(e.key); });
-addEventListener('keyup', e => { keys[e.key] = false; stopKeyTone(e.key); });
-addEventListener('blur', stopKeyTones);
+addEventListener('keydown', e => { keys[e.key] = true; });
+addEventListener('keyup', e => { keys[e.key] = false; });
 function currentPitch() {
   if (L && state === 'play') {
     for (let i = 0; i < bins.length; i++) if (keys[String(i + 1)]) return { midi: bins[i].midi, cents: 0 };
@@ -128,17 +105,16 @@ function progress() { const d = db(), raw = (d.students[student] || { levels: {}
   return new Proxy(raw, { get: (t, k) => num(k) ? t[lvKey(+k)] : t[k], set: (t, k, v) => { t[num(k) ? lvKey(+k) : k] = v; return true; } }); }
 function record(i, df) { const r = progress()[i]; return (df === 1 ? r : r && r.d && r.d[df]) || { stars: 0, best: 0 }; }
 function saveResult(i, stars, sc) {
-  if (fromConfig || !student) return;
+  if (!student) return;
   const d = db(); const st = d.students[student] = d.students[student] || { levels: {} };
   const lv = st.levels[lvKey(i)] = st.levels[lvKey(i)] || { stars: 0, best: 0 };
   const rec = diff === 1 ? lv : ((lv.d = lv.d || {})[diff] = lv.d[diff] || { stars: 0, best: 0 });
   rec.stars = Math.max(rec.stars, stars); rec.best = Math.max(rec.best, sc);
   d.last = student; saveDb(d);
 }
-let unlockAll = (function () { try { return localStorage.getItem('music_quest_unlock') === '1'; } catch (e) { return false; } })(), fromConfig = false;
-function unlocked(i) { return unlockAll || i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
+function unlocked(i) { return i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
 // Cada dificultad se desbloquea al completar la anterior en ese nivel
-function unlockedDiff(i, df) { return df === 1 || unlockAll || record(i, df - 1).stars >= 1; }
+function unlockedDiff(i, df) { return df === 1 || record(i, df - 1).stars >= 1; }
 const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
@@ -439,7 +415,6 @@ function draw() {
   PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
   if (state === 'play' && L) PX.grow(L.lives ? misses / L.lives : Math.min(1, misses / 8));
   g.textAlign = 'center';
-  if (state === 'config') { drawConfig(); drawVersion(); return; }
   if (state === 'ach') { drawAch(); drawVersion(); return; }
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
@@ -528,9 +503,6 @@ function placeUI() {
   if (newName.style.display !== 'none') {
     Object.assign(newName.style, { left: (ox + 440 * k) + 'px', top: (oy + 112 * k) + 'px', width: (400 * k) + 'px', height: (54 * k) + 'px', fontSize: (26 * k) + 'px' });
   }
-  if (cfgName.style.display !== 'none') {
-    Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
-  }
 }
 let frameDt = 0.016;
 let prevState = '', transT = 0;
@@ -541,17 +513,9 @@ const VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 function setStudent(n) { student = n.trim(); if (student) loadStudent(); else { S = null; A = null; loadedFor = null; } sessionSecs = 0; }
 setStudent(db().last || '');
-function leaveLevel() { setPause(false); if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
-let devArm = { k: null, t: 0 };
-function devAction(k) {   // solo para pruebas: pide confirmar con un segundo toque
-  if (!student) { openCreate(); return; }
-  if (!(devArm.k === k && performance.now() - devArm.t < 3000)) { devArm = { k, t: performance.now() }; return; }
-  devArm = { k: null, t: 0 };
-  if (k === 'perfil') { deleteProfile(student); toMenu(); }
-  else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
-}
+function leaveLevel() { toMenu(); }
 function toMenu() {
-  setPause(false); stopClock(); cfgName.style.display = 'none';
+  setPause(false); stopClock();
   if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
   state = 'menu'; Menu.focus();
 }
@@ -571,7 +535,6 @@ cv.addEventListener('pointerdown', async e => {
   else if (state === 'intro') Intro.click(p);
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
-  else if (state === 'config') configClick(p);
   else if (state === 'ach') { if (hit(achBack, p)) { if (profileFrom) { profileFrom = false; state = 'profile'; } else toMenu(); } }
   else if (state === 'profile') profileClick(p);
   else if (state === 'create') createClick(p);

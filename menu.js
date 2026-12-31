@@ -13,6 +13,12 @@ function txt(s, x, y, size, weight, color, align) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = color || '#f4efe0'; g.fillText(s, x, y); g.restore();
 }
 
+const SUP = { 4: '', 5: '⁵', 6: '⁶' };
+const NOTE_LABEL = n => parse(n).label + (SUP[n[n.length - 1]] || '');
+// Importar canción (.json + audio): se guarda solo en este dispositivo
+const songFile = document.createElement('input'); songFile.type = 'file'; songFile.multiple = true; songFile.accept = '.json,audio/*,.mp3,.m4a,.wav,.ogg'; songFile.style.display = 'none'; document.body.appendChild(songFile);
+songFile.onchange = () => { Songs.importFiles(songFile.files).then(n => alert('Canción importada (' + n + '). Solo se guarda en este dispositivo.')).catch(e => alert(e.message || 'No se pudo importar.')); songFile.value = ''; };
+
 const LOGO = new Image(); LOGO.src = 'assets/menu/logo.png';
 const Menu = (function () {
   let pos = 0, sel = 0, drag = null, btns = [], pads = [], msg = '', msgT = 0, pressed = null, inited = false, wanted = 1;
@@ -105,26 +111,17 @@ const Menu = (function () {
     const lab = (s, y) => txt(s, 160, y, 24, 700, '#fff', 'left');
     lab('🔊 Fondo', 160); seg(400, 134, [['metro', 'Metrónomo'], ['base', 'Base musical'], ['off', 'Sin sonido']], mixMode, k => { mixMode = k; try { localStorage.setItem('music_quest_mix', k); } catch (e) {} previewMix(); });
     txt('Efectos', 950, 160, 22, 700, '#fff', 'left'); btn(1040, 134, 100, 46, sfxOn ? 'Sí' : 'No', () => { setSfx(!sfxOn); SFX.hit(); }, { on: sfxOn, size: 19 });
-    lab('🎵 Afinación: La =', 236);
-    btn(400, 208, 56, 46, '−', () => setA4(A4 - 1), { size: 26 }); txt(A4 + ' Hz', 548, 240, 26, 800); btn(640, 208, 56, 46, '+', () => setA4(A4 + 1), { size: 26 });
-    btn(720, 208, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
-    btn(160, 282, 320, 56, '🎤 Probar micrófono', () => { MicTest.open(); }, { size: 21 });
-    btn(500, 282, 320, 56, '🎙 Visor de sonido', () => { state = 'viz'; }, { size: 21 });
-    btn(840, 282, 280, 56, '⚙ Configurar niveles', () => openConfig(), { size: 21 });
-    lab('⏱ Sincronía:', 378); btn(400, 352, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 384, 24, 800); btn(640, 352, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
-    txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 384, 15, 600, 'rgba(255,255,255,.8)', 'left');
-    btn(480, 420, 340, 44, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 19 });
-    btn(160, 420, 300, 44, '🔓 Todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('music_quest_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
-    btn(840, 420, 280, 44, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 19 });
-    btn(500, 476, 320, 44, '🎼 Importar canción', () => songFile.click(), { size: 19 });
-    btn(840, 476, 280, 44, '📖 Ver la introducción', () => Intro.begin(() => toMenu()), { size: 19 });
-    txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
-    [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
-      const arm = devArm.k === k && performance.now() - devArm.t < 3000;
-      btn(160 + i * 300, 564, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
-    });
-    btn(760, 564, 360, 46, '🎹 Sonido al pulsar tecla: ' + (keySound ? 'Sí' : 'No'), () => setKeySound(!keySound), { on: keySound, size: 18 });
-    txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 630, 16, 600, 'rgba(255,255,255,.8)');
+    lab('🎵 Afinación: La =', 254);
+    btn(400, 226, 56, 46, '−', () => setA4(A4 - 1), { size: 26 }); txt(A4 + ' Hz', 548, 258, 26, 800); btn(640, 226, 56, 46, '+', () => setA4(A4 + 1), { size: 26 });
+    btn(720, 226, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
+    btn(160, 420, 470, 58, '🎤 Probar micrófono', () => { MicTest.open(); }, { size: 21 });
+    btn(650, 420, 470, 58, '🎙 Visor de sonido', () => { state = 'viz'; }, { size: 21 });
+    lab('⏱ Sincronía:', 348); btn(400, 320, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 352, 24, 800); btn(640, 320, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
+    txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 350, 15, 600, 'rgba(255,255,255,.8)', 'left');
+    btn(160, 500, 470, 58, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 21 });
+    btn(160, 580, 470, 58, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 21 });
+    btn(650, 500, 470, 58, '🎼 Importar canción', () => songFile.click(), { size: 21 });
+    btn(650, 580, 470, 58, '📖 Ver la introducción', () => Intro.begin(() => toMenu()), { size: 21 });
   }
   function setA4(v) { A4 = Math.max(430, Math.min(450, v)); try { localStorage.setItem('music_quest_a4', String(A4)); } catch (e) {} }
   // ---- Entrada ----
