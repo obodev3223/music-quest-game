@@ -1,2 +1,7 @@
 # Arte con licencia CraftPix: NO redistribuir en este repositorio público
 assets/
+
+# Canciones con derechos de autor: solo se sube songs/pack.enc (cifrado)
+songs-src/
+songs/*
+!songs/pack.enc

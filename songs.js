@@ -17,9 +17,33 @@ const Songs = (function () {
       rhythm: true, bpm: j.bpm, figs: [1], cover: j.cover || 0.6, gap: 0, lives: j.lives || 6, songNotes: j.notes, audioStart: j.audioStart || 0 };
   }
   function validJson(j) { return j && typeof j.name === 'string' && +j.bpm > 0 && Array.isArray(j.notes) && j.notes.length > 0 && j.notes.every(n => /^[A-G][#b]?[0-9]$/.test(n[0]) && n[1] >= 0 && n[2] > 0) && new Set(j.notes.map(n => n[0])).size <= 6; }
+  const ITER = 600000, norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, ''), CODE_KEY = 'mq_class_code';
+  // Paquete cifrado songs/pack.enc: 'MQP1' + sal(16) + iv(12) + AES-GCM( u32 cabecera + cabecera JSON + audios ). Sin el código no se abre.
+  async function decryptPack(buf, code) {
+    const u = new Uint8Array(buf); if (String.fromCharCode(...u.slice(0, 4)) !== 'MQP1') throw new Error('Paquete de canciones no válido.');
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: u.slice(4, 20), iterations: ITER, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let plain; try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(20, 32) }, key, u.slice(32))); } catch (e) { throw new Error('Código incorrecto.'); }
+    const hl = new DataView(plain.buffer).getUint32(0), head = JSON.parse(new TextDecoder().decode(plain.slice(4, 4 + hl)));
+    let o = 4 + hl; return head.songs.map(s => { const audio = plain.slice(o, o + s.size).buffer; o += s.size; return { id: slug(s.json.name), json: s.json, audio, mime: s.mime }; });
+  }
+  async function store(recs) {
+    for (const rec of recs) { await tx('readwrite', s => s.put(rec)); delete bufs[rec.id]; const l = levelOf(rec), k = LEVELS.findIndex(x => x.songId === rec.id); if (k >= 0) LEVELS[k] = l; else LEVELS.push(l); }
+    return recs.length;
+  }
+  const fetchPack = () => fetch('songs/pack.enc', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('No hay canciones publicadas.'); return r.arrayBuffer(); });
   return {
+    // Código de clase: descarga el paquete cifrado, lo abre con el código y guarda las canciones en este dispositivo
+    unlock(code) { return fetchPack().then(b => decryptPack(b, code)).then(store).then(n => { try { localStorage.setItem(CODE_KEY, norm(code)); } catch (e) {} return n; }); },
+    // Olvida el código y borra las canciones de este dispositivo
+    async forget() { try { localStorage.removeItem(CODE_KEY); } catch (e) {} for (const l of LEVELS.filter(l => l.song)) await tx('readwrite', s => s.delete(l.songId)); for (let i = LEVELS.length - 1; i >= 0; i--) if (LEVELS[i].song) LEVELS.splice(i, 1); },
+    hasCode() { try { return !!localStorage.getItem(CODE_KEY); } catch (e) { return false; } },
     // Carga al arrancar: añade las canciones guardadas al final de LEVELS
-    load() { return tx('readonly', s => s.getAll()).then(all => { for (const r of all || []) if (!LEVELS.some(l => l.songId === r.id)) LEVELS.push(levelOf(r)); return all.length; }).catch(() => 0); },
+    load() {
+      const cached = tx('readonly', s => s.getAll()).then(all => { for (const r of all || []) if (!LEVELS.some(l => l.songId === r.id)) LEVELS.push(levelOf(r)); return all.length; }).catch(() => 0);
+      let code = null; try { code = localStorage.getItem(CODE_KEY); } catch (e) {}
+      return cached.then(n => code ? fetchPack().then(b => decryptPack(b, code)).then(store).catch(() => n) : n);   // con código guardado, se actualizan solas
+    },
     // Importa un .json y su audio (varios archivos a la vez)
     async importFiles(files) {
       files = [...files]; const js = files.filter(f => /\.json$/i.test(f.name)), au = files.filter(f => !/\.json$/i.test(f.name));
