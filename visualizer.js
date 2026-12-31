@@ -89,8 +89,8 @@ const Viz = (function () {
     g.save(); g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6;
     const s = status();
     g.font = '800 20px Nunito, system-ui, sans-serif'; g.fillStyle = has ? col : '#c8c2b0';
-    g.fillText(s || (has ? (shown.cents > 0 ? '+' : '') + Math.round(shown.cents) + ' cents' + (c <= tol ? ' ✓ ¡afinada!' : shown.cents > 0 ? ' · un poco alta ↓' : ' · un poco baja ↑') : 'Lena escucha…'), x0 + 8, y + 12);
-    g.textAlign = 'right'; g.font = '15px Nunito, system-ui, sans-serif'; g.fillStyle = '#b8b0d8'; g.fillText('La = ' + A4 + ' Hz', x1, y + 76); g.restore();
+    g.fillText(s || (has ? (c <= tol ? '✓ ¡Bien afinada!' : c <= tol * 2 ? (shown.cents > 0 ? 'Casi: un poco alta, baja un poco ↓' : 'Casi: un poco baja, sube un poco ↑') : (shown.cents > 0 ? 'Muy alta: baja ↓' : 'Muy baja: sube ↑')) : 'Lena escucha…'), x0 + 8, y + 12);
+    g.restore();
   }
   // Pantalla completa para depurar
   function full(tol) {

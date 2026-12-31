@@ -113,7 +113,7 @@ const Msg = (function () {
         const k = n.bin.label, c = missBy[k] = (missBy[k] || 0) + 1;
         if (c >= 2 && c % 2 === 0 && lives > 1) {
           const off = n.centsN > 0 ? Math.round(n.centsSum / n.centsN) : 0;
-          say('💡 Lena: ' + (n.centsN > 0 ? 'tu ' + k + ' sonaba a ' + off + ' cents. ¡Afina despacio y mira la aguja!' : 'no oigo tu ' + k + '. Sopla más firme y con aire constante'), '#4f9d84', 3, 3.6, 'happy');
+          say('💡 Lena: ' + (n.centsN > 0 ? 'tu ' + k + ' no estaba afinada. ¡Despacio, mira el cristal y busca el verde!' : 'no oigo tu ' + k + '. Sopla más firme y con aire constante'), '#4f9d84', 3, 3.6, 'happy');
           return;
         }
       }

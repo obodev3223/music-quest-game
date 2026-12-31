@@ -484,7 +484,7 @@ function draw() {
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#e8d9b0'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
-  Viz.orb(300, 62, 730, L.tol); PX.lena([205, 236, 124]);
+  Viz.orb(300, 62, 730, L.tol); PX.lena([205, 205, 124]);
   if (state === 'lose') {
     g.fillStyle = 'rgba(14,10,38,.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = 'bold 60px Nunito, system-ui, sans-serif'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);
