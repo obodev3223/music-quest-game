@@ -41,8 +41,8 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <p><button id="bSave">Guardar y cargar</button> <button class="g" id="bForget">Olvidar clave de este dispositivo</button></p>
 </div>
 <div id="list" class="card" hidden>
- <table><thead><tr><th>Nivel</th><th>Canción</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
- <p class="muted">El orden de la lista es el orden de los niveles de canción en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
+ <table><thead><tr><th>Nivel</th><th>Contenido</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="muted">Aquí ves todos los niveles del juego, en orden. Coloca cada canción donde quieras: arrastra ⋮⋮ sobre otra fila, usa ▲▼ o escribe el número de nivel. Los niveles normales («🔒») no se mueven. Una canción oculta reserva su hueco pero no aparece en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
  <p class="muted warn">Los PDF se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a asociarlos.</p>
 </div>
 <div id="ed" class="card" hidden>
@@ -76,12 +76,12 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <script src="qrcode.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.7.0';
+const PANEL_VERSION = '0.9.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cancion';
-let index = [], songs = {}, orig = {}, origIndex = '[]', deleted = new Set(), editing = null, busy = false;   // index: [{file, hidden?}]
+let regs = [], index = [], songs = {}, orig = {}, origIndex = '[]', deleted = new Set(), editing = null, busy = false;   // index: [{file, hidden?}]
 function msg(t, ms = 4000) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); if (ms) msg.t = setTimeout(() => m.style.display = 'none', ms); }
 // ---- PDFs: solo en este dispositivo (IndexedDB) ----
 const pdb = () => new Promise((res, rej) => { const r = indexedDB.open('mq_admin_pdfs', 1); r.onupgradeneeded = () => r.result.createObjectStore('pdf'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -110,18 +110,40 @@ async function load() {
     songs = {}; orig = {}; deleted = new Set();
     await Promise.all(index.map(async e => { try { const t = await getFile('songs/' + e.file); songs[e.file] = JSON.parse(t); orig[e.file] = JSON.stringify(songs[e.file]); } catch (x) { e.missing = true; } }));
     index = index.filter(e => !e.missing); origIndex = JSON.stringify(index);
+    try { const lt = await getFile('levels.js'), part = lt.slice(0, lt.indexOf('const LEVELS_KEY')); regs = [...part.matchAll(/^\s*\{ name: '([^']+)'/gm)].map(m => m[1]); } catch (e) { regs = []; }
     await loadPdfKeys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
   } catch (e) { msg(e.message, 8000); $('setup').hidden = false; }
 }
 function changed() { return JSON.stringify(index) !== origIndex || deleted.size > 0 || Object.keys(songs).some(f => JSON.stringify(songs[f]) !== orig[f]); }
+// Secuencia completa de niveles: los del juego (fijos) y las canciones colocadas en su posición (campo level de songs/index.json)
+function buildSeq() {
+  const ss = index.map((e, k) => ({ e, k })).sort((x, y) => (+x.e.level || 1e9) - (+y.e.level || 1e9) || x.k - y.k), seq = []; let r = 0;
+  for (const x of ss) { const lv = +x.e.level || 1e9; while (seq.length < lv - 1 && r < regs.length) { seq.push({ reg: regs[r], n: r + 1 }); r++; } seq.push({ song: x.e }); }
+  while (r < regs.length) { seq.push({ reg: regs[r], n: r + 1 }); r++; }
+  return seq;
+}
+function applySeq(seq) { seq.forEach((it, i) => { if (it.song) it.song.level = i + 1; }); index = seq.filter(x => x.song).map(x => x.song); }
+function moveItem(from, to) { const seq = buildSeq(); to = Math.max(0, Math.min(seq.length - 1, to)); if (from === to) return; seq.splice(to, 0, seq.splice(from, 1)[0]); applySeq(seq); render(); }
 function render() {
-  const tb = $('rows'); tb.textContent = '';
-  index.forEach((e, i) => {
-    const j = songs[e.file], tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
-    const pos = document.createElement('input'); pos.type = 'number'; pos.min = 1; pos.max = index.length; pos.value = i + 1;
-    pos.onchange = () => { const k = Math.max(1, Math.min(index.length, +pos.value || 1)) - 1; index.splice(k, 0, index.splice(i, 1)[0]); render(); };
-    td().appendChild(pos);
-    const n = td(); n.textContent = j.name; n.style.fontWeight = 600;
+  const tb = $('rows'); tb.textContent = ''; const seq = buildSeq();
+  seq.forEach((it, i) => {
+    const tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
+    if (it.reg !== undefined) {   // nivel normal del juego: fijo; se puede soltar una canción encima para ponerla antes
+      tr.style.opacity = 0.65; const c0 = td(); c0.textContent = '🔒 ' + (i + 1); const n = td(); n.textContent = it.reg; const c = td(); c.className = 'muted'; c.textContent = 'nivel del juego'; td(); td(); td();
+      tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
+      tr.ondrop = ev => { ev.preventDefault(); tr.style.outline = ''; const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f)) moveItem(f, i); };
+      tb.appendChild(tr); return; }
+    const e = it.song, j = songs[e.file];
+    const c0 = td(); c0.className = 'a';
+    const hd = document.createElement('span'); hd.textContent = '⋮⋮ '; hd.title = 'Arrastra para colocar la canción en otro nivel'; hd.style.cursor = 'grab'; c0.appendChild(hd); tr.draggable = true;
+    tr.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(i)); ev.dataTransfer.effectAllowed = 'move'; tr.style.opacity = 0.4; };
+    tr.ondragend = () => { tr.style.opacity = 1; };
+    tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
+    tr.ondrop = ev => { ev.preventDefault(); tr.style.outline = ''; const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f)) moveItem(f, i); };
+    const pos = document.createElement('input'); pos.type = 'number'; pos.min = 1; pos.max = seq.length; pos.value = i + 1; pos.title = 'Nivel del juego en el que aparece';
+    pos.onchange = () => moveItem(i, (+pos.value || 1) - 1); c0.appendChild(pos);
+    const mv = (d, t) => { const b = document.createElement('button'); b.className = 'g'; b.textContent = t; b.disabled = i + d < 0 || i + d >= seq.length; b.onclick = () => moveItem(i, i + d); c0.appendChild(b); }; mv(-1, '▲'); mv(1, '▼');
+    const n = td(); n.textContent = '🎼 ' + j.name; n.style.fontWeight = 600;
     const c = td(); c.textContent = j.notes.length + ' notas · ' + ((j.chords || []).length ? j.chords.length + ' acordes' : 'sin acordes'); c.className = 'muted';
     const v = td(), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !e.hidden; cb.onchange = () => { if (cb.checked) delete e.hidden; else e.hidden = true; refresh(); }; v.appendChild(cb);
     const p = td(); const has = pdfSet.has(e.file);
@@ -129,7 +151,7 @@ function render() {
     if (has) { const x = document.createElement('button'); x.className = 'g'; x.textContent = '✕'; x.title = 'Quitar PDF de este dispositivo'; x.onclick = () => ptx('readwrite', s => s.delete(e.file)).then(loadPdfKeys).then(render); p.appendChild(x); }
     const a = td(); a.className = 'a';
     const be = document.createElement('button'); be.textContent = '✎ Editar'; be.onclick = () => openEd(e.file); a.appendChild(be);
-    const bd = document.createElement('button'); bd.className = 'r'; bd.textContent = '🗑'; bd.title = 'Borrar'; bd.onclick = () => { if (confirm('¿Borrar «' + j.name + '»? Se quitará del juego al publicar.')) { index.splice(i, 1); delete songs[e.file]; deleted.add(e.file); render(); } }; a.appendChild(bd);
+    const bd = document.createElement('button'); bd.className = 'r'; bd.textContent = '🗑'; bd.title = 'Borrar'; bd.onclick = () => { if (confirm('¿Borrar «' + j.name + '»? Se quitará del juego al publicar.')) { index.splice(index.indexOf(e), 1); delete songs[e.file]; deleted.add(e.file); render(); } }; a.appendChild(bd);
     tb.appendChild(tr);
   });
   refresh();
@@ -342,7 +364,7 @@ $('bNew').onclick = () => { const f = addSong({ name: 'Canción nueva', bpm: 80,
 $('bPub').onclick = async () => {
   if (busy) return; busy = true; refresh(); msg('Publicando…', 0);
   try {
-    const entries = [{ path: 'songs/index.json', mode: '100644', type: 'blob', content: JSON.stringify(index.map(e => e.hidden ? e : e.file), null, 1) + '\n' }];
+    const entries = [{ path: 'songs/index.json', mode: '100644', type: 'blob', content: JSON.stringify(index.map(e => e.level || e.hidden ? Object.assign({ file: e.file }, e.level ? { level: e.level } : {}, e.hidden ? { hidden: true } : {}) : e.file), null, 1) + '\n' }];
     for (const f of Object.keys(songs)) if (JSON.stringify(songs[f]) !== orig[f]) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', content: JSON.stringify(songs[f]) + '\n' });
     for (const f of deleted) if (orig[f] !== undefined) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', sha: null });
     const ref = await (await gh('/git/ref/heads/' + encodeURIComponent(cfg.branch).replace(/%2F/g, '/'), { cache: 'no-store' })).json();

@@ -122,12 +122,15 @@ async function startMic(deviceId) {
 const KEY = 'hungry_oboe_v1';
 function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, last: '' }; } catch (e) { return { students: {}, last: '' }; } }
 function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
-function progress() { const d = db(); return (d.students[student] || { levels: {} }).levels; }
+// El progreso se guarda por nivel «regular» (nº de niveles normales antes) y por canción (s:id), no por posición: así se pueden colocar canciones entre los niveles sin mover las estrellas.
+function lvKey(i) { const l = LEVELS[i]; return l && l.song ? 's:' + l.songId : LEVELS.slice(0, i).filter(x => !x.song).length; }
+function progress() { const d = db(), raw = (d.students[student] || { levels: {} }).levels, num = k => typeof k === 'string' && /^\d+$/.test(k);
+  return new Proxy(raw, { get: (t, k) => num(k) ? t[lvKey(+k)] : t[k], set: (t, k, v) => { t[num(k) ? lvKey(+k) : k] = v; return true; } }); }
 function record(i, df) { const r = progress()[i]; return (df === 1 ? r : r && r.d && r.d[df]) || { stars: 0, best: 0 }; }
 function saveResult(i, stars, sc) {
   if (fromConfig || !student) return;
   const d = db(); const st = d.students[student] = d.students[student] || { levels: {} };
-  const lv = st.levels[i] = st.levels[i] || { stars: 0, best: 0 };
+  const lv = st.levels[lvKey(i)] = st.levels[lvKey(i)] || { stars: 0, best: 0 };
   const rec = diff === 1 ? lv : ((lv.d = lv.d || {})[diff] = lv.d[diff] || { stars: 0, best: 0 });
   rec.stars = Math.max(rec.stars, stars); rec.best = Math.max(rec.best, sc);
   d.last = student; saveDb(d);

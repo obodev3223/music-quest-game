@@ -46,9 +46,19 @@ const Songs = (function () {
     load() {
       // 1) canciones de la web (songs/index.json: notas y acordes, sin audio)  2) canciones/audio importados en este dispositivo (el mp3 original solo existe aquí)
       // songs/index.json lo publica el panel de profesor (admin/): lista ordenada (el orden = nivel); cada entrada es "archivo.json" o { file, hidden }. Se lee en cada carga.
-      const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) ? list : list.songs || []).map(e => typeof e === 'string' ? { file: e } : e).filter(e => e && e.file && !e.hidden))
-        .then(list => Promise.all(list.map(e => fetch('songs/' + e.file, { cache: 'no-cache' }).then(r => r.json()).catch(() => null))))
-        .then(js => { for (const j of js) if (j && validJson(j)) { const rec = { id: slug(j.name), json: j, audio: null }; if (!LEVELS.some(l => l.songId === rec.id)) LEVELS.push(levelOf(rec)); } }).catch(() => {});
+      // Cada entrada puede llevar { level }: posición (desde 1) entre todos los niveles, la fija el panel de profesor. Las ocultas reservan su hueco y no se muestran.
+      const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) ? list : list.songs || []).map(e => typeof e === 'string' ? { file: e } : e).filter(e => e && e.file))
+        .then(ents => Promise.all(ents.map(e => e.hidden ? null : fetch('songs/' + e.file, { cache: 'no-cache' }).then(r => r.json()).catch(() => null))).then(js => ents.map((e, k) => ({ e, j: js[k], k }))))
+        .then(items => {
+          const HOLE = {}, add = [];
+          for (const { e, j, k } of items) {
+            if (e.hidden) add.push({ lv: +e.level || 1e9, k, l: HOLE });
+            else if (j && validJson(j)) { const rec = { id: slug(j.name), json: j, audio: null }; if (!LEVELS.some(l => l.songId === rec.id)) add.push({ lv: +e.level || 1e9, k, l: levelOf(rec) }); }
+          }
+          add.sort((x, y) => x.lv - y.lv || x.k - y.k);
+          for (const x of add) LEVELS.splice(Math.min(Math.max(x.lv - 1, 0), LEVELS.length), 0, x.l);
+          for (let i = LEVELS.length - 1; i >= 0; i--) if (LEVELS[i] === HOLE) LEVELS.splice(i, 1);
+        }).catch(() => {});
       const cached = web.then(() => tx('readonly', s => s.getAll())).then(all => { for (const r of all || []) { const k = LEVELS.findIndex(l => l.songId === r.id); if (k < 0) LEVELS.push(levelOf(r)); else if (r.audio && r.audio.byteLength) LEVELS[k] = levelOf(r); } return (all || []).length; }).catch(() => 0);
       let code = null; try { code = localStorage.getItem(CODE_KEY); } catch (e) {}
       return cached.then(n => code ? fetchPack().then(b => decryptPack(b, code)).then(store).catch(() => n) : n);   // con código guardado, se actualizan solas
