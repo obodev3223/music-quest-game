@@ -49,8 +49,8 @@ const Harm = (function () {
     get on() { return on; },
     set(v) { on = v; try { localStorage.setItem('hungry_oboe_harm', v ? '1' : '0'); } catch (e) {} },
     reset() { planned = []; cache = {}; prev = null; explicit = null; },
-    // Acordes de la canción (p. ej. sacados de su audio): [[pulso, 'G#m'], ...]. Sustituyen a la elección automática.
-    plan(list) { const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; explicit = list.map(([b, n]) => { const m = /^([A-G])([#b]?)(m?)$/.exec(n); return [b, (PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, m[3] ? 1 : 0]; }).sort((a, b) => a[0] - b[0]); },
+    // Acordes de la canción (p. ej. sacados de su audio): [[pulso, 'G#m'], ...] (se aceptan 7, maj7 y m7, que se tocan como tríada). Sustituyen a la elección automática.
+    plan(list) { const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; explicit = list.map(([b, n]) => { const m = /^([A-G])([#b]?)(m?)(?:maj7|m7|7)?$/.exec(n); return [b, (PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, m[3] ? 1 : 0]; }).sort((a, b) => a[0] - b[0]); },
     get planned() { return !!explicit; },
     note(beat, midi) { planned.push({ beat, midi }); },
     // frecuencia de la fundamental para el bajo en el pulso i (null = armonía desactivada)
