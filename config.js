@@ -8,7 +8,7 @@ const cfgName = document.getElementById('cfgName'), io = document.getElementById
 const rnd = (v, d) => Math.round(v * d) / d;
 
 const songFile = document.createElement('input'); songFile.type = 'file'; songFile.multiple = true; songFile.accept = '.json,audio/*,.mp3,.m4a,.wav,.ogg'; songFile.style.display = 'none'; document.body.appendChild(songFile);
-songFile.onchange = () => { Songs.importFiles(songFile.files).then(n => { cfgMsg = 'Canción importada (' + n + '). Está al final de la lista de niveles; solo se guarda en este dispositivo.'; cfgGo(LEVELS.length - 1); }).catch(e => { cfgMsg = e.message || 'No se pudo importar.'; }); songFile.value = ''; };
+songFile.onchange = () => { Songs.importFiles(songFile.files).then(n => { cfgMsg = 'Canción importada (' + n + '). Está al final de la lista de niveles; solo se guarda en este dispositivo.'; cfgGo(LEVELS.length - 1); if (state === 'options') alert(cfgMsg); }).catch(e => { cfgMsg = e.message || 'No se pudo importar.'; if (state === 'options') alert(cfgMsg); }); songFile.value = ''; };
 function openConfig() { cfgIdx = Math.min(cfgIdx, LEVELS.length - 1); state = 'config'; who.style.display = 'none'; cfgName.style.display = 'block'; cfgName.value = LEVELS[cfgIdx].name; cfgMsg = ''; }
 function closeConfig() { cfgName.style.display = 'none'; io.style.display = 'none'; saveLevels(); toMenu(); }
 cfgName.addEventListener('input', () => { LEVELS[cfgIdx].name = cfgName.value; saveLevels(); });

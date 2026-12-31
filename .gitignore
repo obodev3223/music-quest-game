@@ -5,3 +5,6 @@ assets/
 songs-src/
 songs/*
 !songs/pack.enc
+
+# Canciones: sin material de autor en el repo
+songs/

@@ -1,3 +1,4 @@
+// (Código de clase / paquete cifrado: dormido, sin botón; ver tools/pack-songs.js. Jose prefiere importar en local, sin códigos.)
 // Canciones importadas por el usuario (p. ej. ejercicios del libro con su audio).
 // Material con derechos de autor: NO se publica en el repo ni en la web. Se importa desde el dispositivo
 // (archivo .json con las notas + archivo de audio) y se guarda solo en este navegador (IndexedDB).

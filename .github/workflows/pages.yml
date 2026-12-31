@@ -35,7 +35,6 @@ jobs:
           mkdir _site
           cp index.html audio-test.html *.js _site/
           cp -r demos _site/demos
-          cp -r songs _site/songs 2>/dev/null || true   # solo el paquete cifrado (pack.enc)
           cp -r lib fonts _site/ 2>/dev/null || true
           # El arte (CraftPix) no está en este repo público: si existe assets/sprites (p. ej. traído de un repo privado), se incluye.
           if [ -d assets/sprites ]; then cp -r assets _site/assets; fi
