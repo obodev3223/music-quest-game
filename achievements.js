@@ -90,7 +90,7 @@ function onHit(i) {   // i: { midi, cents, fast, precise, whole, rhythm }
   if (i.midi >= 76) S.top++;
   checkAch();
 }
-function onMiss() { Msg.onMiss(); if (tracking()) { S.streak = 0; } }
+function onMiss(n) { Msg.onMiss(n); if (tracking()) { S.streak = 0; } }
 function onLevelEnd() {
   if (!tracking()) return;
   if (misses === 0) S.f.noMiss = true;

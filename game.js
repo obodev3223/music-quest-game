@@ -196,12 +196,14 @@ function spawn() {
   return true;
 }
 
+// Notas difíciles del oboe (escritas): graves Sib3–Do#4, medio agujero Do#5–Mib5 y sobreagudos desde Do#6. Dan energía normal, un premio extra y un halo violeta.
+const isHard = m => (m >= 58 && m <= 61) || (m >= 73 && m <= 75) || m >= 85;
 function addScore(n) {
   lastHitT = t; earlyCount = 0;
   const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * (L.tempoMul || 1) * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
-  const pts = Math.round(60 + 20 * speedF + 20 * tuneF);
+  const pts = Math.round(60 + 20 * speedF + 20 * tuneF) + (isHard(n.bin.midi) ? 25 : 0);
   score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(n.x, noteY(n.bin.step), tuneF > 0.8)) FX.burst(n.x, noteY(n.bin.step));
   onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), fast: react <= L.hold + 0.35 });
 }
@@ -237,17 +239,17 @@ function updateRhythm(dt) {
     if (!n.resolved && nowBeat > n.onset + n.d) {
       n.resolved = true; n.cover = n.onTune / (n.d * spb);
       if (n.cover >= (L.cover || 0.65)) {
-        const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF);
+        const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF) + (isHard(n.bin.midi) ? 25 : 0);
         score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(LINE_X, noteY(n.bin.step), tuneF > 0.8)) FX.burst(LINE_X, noteY(n.bin.step));
         onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), precise: n.firstLag !== undefined && n.firstLag <= 0.18, whole: n.d >= 2 && n.cover >= 0.95, rhythm: true });
         n.done = true; bump(); SFX.fly(); flying.push({ bin: n.bin, x0: LINE_X, y0: DUCK_Y, t: 0 });
       } else n.failed = true;
     }
-    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
+    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); if (f.bin.count >= L.perNote) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && (L.song ? songIdx >= L.songNotes.length && !notes.length && !flying.length : bins.every(b => b.count >= L.perNote))) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
@@ -282,7 +284,7 @@ function update(dt) {
     if (n.good) { n.centsSum += Math.abs(p.cents); n.centsN++; }
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
     if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); SFX.fly(); flying.push({ bin: n.bin, x0: n.x, y0: DUCK_Y, t: 0 }); }
-    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
+    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
   }
   // Tocar antes de tiempo: suena la nota que viene, pero aún no está en la zona
   const incoming = notes.some(n => n.x > ZONE_X1 && n.x < ZONE_X1 + 420 && p && p.midi === n.bin.midi), inZ = notes.some(n => n.inZone);
@@ -294,7 +296,7 @@ function update(dt) {
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); if (f.bin.count >= L.perNote) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
@@ -410,7 +412,7 @@ function drawBins() {
     for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#2c4a3a'; g.lineWidth = 3;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    if (!drawGem(b.label.replace(/[♯♭]/g, ''), x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, b.count / L.perNote))) { spiritKind = kindOf(b.step); } if (!GEMS[b.label.replace(/[♯♭]/g, '')]) for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    if (!drawGem(b.label.replace(/[♯♭]/g, ''), x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, b.count / L.perNote))) { spiritKind = kindOf(b.step); } if (isHard(b.midi)) { g.save(); const hx = x, hy = cy - 30 * sc - 8, hr = (74 * sc + 10) * 0.62; g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(170,110,255,' + (0.55 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')'; g.lineWidth = 4; g.shadowColor = '#b07aff'; g.shadowBlur = 16; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke(); g.fillStyle = '#d8b8ff'; for (let k = 0; k < 4; k++) { const a = t * 2.4 + k * 1.57 + Math.sin(t * 7 + k) * 0.4; g.beginPath(); g.arc(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr, 2.5, 0, 7); g.fill(); } g.restore(); } if (!GEMS[b.label.replace(/[♯♭]/g, '')]) for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
