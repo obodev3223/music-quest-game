@@ -44,7 +44,10 @@ const Songs = (function () {
     hasCode() { try { return !!localStorage.getItem(CODE_KEY); } catch (e) { return false; } },
     // Carga al arrancar: añade las canciones guardadas al final de LEVELS
     load() {
-      const cached = tx('readonly', s => s.getAll()).then(all => { for (const r of all || []) if (!LEVELS.some(l => l.songId === r.id)) LEVELS.push(levelOf(r)); return all.length; }).catch(() => 0);
+      // 1) canciones de la web (songs/index.json: notas y acordes, sin audio)  2) canciones/audio importados en este dispositivo (el mp3 original solo existe aquí)
+      const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => Promise.all(list.map(f => fetch('songs/' + f, { cache: 'no-cache' }).then(r => r.json()))))
+        .then(js => { for (const j of js) if (validJson(j)) { const rec = { id: slug(j.name), json: j, audio: null }; if (!LEVELS.some(l => l.songId === rec.id)) LEVELS.push(levelOf(rec)); } }).catch(() => {});
+      const cached = web.then(() => tx('readonly', s => s.getAll())).then(all => { for (const r of all || []) { const k = LEVELS.findIndex(l => l.songId === r.id); if (k < 0) LEVELS.push(levelOf(r)); else if (r.audio && r.audio.byteLength) LEVELS[k] = levelOf(r); } return (all || []).length; }).catch(() => 0);
       let code = null; try { code = localStorage.getItem(CODE_KEY); } catch (e) {}
       return cached.then(n => code ? fetchPack().then(b => decryptPack(b, code)).then(store).catch(() => n) : n);   // con código guardado, se actualizan solas
     },
