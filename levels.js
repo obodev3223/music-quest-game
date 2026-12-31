@@ -41,9 +41,10 @@ const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
 function levelFor(l, d) {
+  if (l.song && d === 1) return Object.assign({}, l, { bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.song) { /* el tempo lo marca el audio */ }
+  if (l.song) r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100;
   else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;

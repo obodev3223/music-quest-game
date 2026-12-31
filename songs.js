@@ -71,6 +71,9 @@ const Songs = (function () {
     // Música: 'juego' = base y armonía del propio juego siguiendo las notas (por defecto); 'original' = el audio importado
     original(l) { try { return !!l.hasAudio && localStorage.getItem('mq_song_mode') === 'original'; } catch (e) { return false; } },
     toggleMode() { try { localStorage.setItem('mq_song_mode', localStorage.getItem('mq_song_mode') === 'original' ? 'juego' : 'original'); } catch (e) {} },
+    // Tempo (% del original) para la base del juego; con el mp3 original siempre 100 (cambiar la velocidad del audio cambiaría el tono)
+    tempo(l) { if (this.original(l)) return 100; try { return +localStorage.getItem('mq_song_tempo_' + l.songId) || 100; } catch (e) { return 100; } },
+    setTempo(l, v) { try { localStorage.setItem('mq_song_tempo_' + l.songId, String(Math.max(40, Math.min(130, v)))); } catch (e) {} },
     adj(id) { try { return +localStorage.getItem('mq_song_adj_' + id) || 0; } catch (e) { return 0; } },   // segundos; + = la música suena más tarde
     setAdj(id, v) { try { localStorage.setItem('mq_song_adj_' + id, String(Math.round(v * 100) / 100)); } catch (e) {} },
   };
