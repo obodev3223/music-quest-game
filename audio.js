@@ -85,7 +85,7 @@ function playBeat(i, time) {
   const beat = i % 4, spb = 60 / clockBpm;
   if (i < clockLead || mixMode === 'metro') { if (mixMode === 'metro' || clockLead) click(time, beat === 0); return; }   // cuenta atrás siempre con clics
   playBase(baseStyle, i - clockLead, time, spb, i);
-  if (i % 4 === 0) Harm.pad(time, spb * 4, i);
+  if (i % 4 === 0 || (Harm.planned && i % 2 === 0)) Harm.pad(time, spb * (Harm.planned ? 2 : 4), i);   // con acordes fijados puede haber cambio cada 2 pulsos
 }
 function startClock(bpm, plain) {
   ensureAudio(); stopClock(); clockLead = plain ? 0 : 4; clockBpm = bpm; clockT0 = actx.currentTime + 0.3; clockBeat = 0;
