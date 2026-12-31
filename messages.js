@@ -84,7 +84,7 @@ const Msg = (function () {
     reset() {
       PX.react('reset'); streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; missBy = {}; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer');
       const hard = (typeof bins !== 'undefined' && bins ? bins : []).filter(b => isHard(b.midi)).map(b => b.label);
-      if (hard.length) say('💜 Lena: ojo con ' + hard.join(', ') + ', ¡son difíciles! Dan premio extra', '#8a6fae', 4, 4.2, 'surprised');
+      if (hard.length) say('💜 Lena: ojo con ' + hard.join(', ') + ', ¡son difíciles! dan +40 y energía violeta', '#8a6fae', 4, 4.2, 'surprised');
     },
     gem(b) { SFX.combo(); PX.react('gem'); say('💎 ¡Gema de ' + b.label + ' completa!', '#c9a552', 4, 2.6, 'cheer'); },
     onHit(i) {

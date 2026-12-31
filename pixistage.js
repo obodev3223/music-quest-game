@@ -85,7 +85,7 @@ const PX = (function () {
   function tick(dt) {
     T += dt;
     if (bgColor) { const on = playing || introBg; bgGray.visible = bgColor.visible = bgColor.shade.visible = on; bgColor.alpha = zoneK; }
-    for (const k in actors) { const a = actors[k]; a.update(dt); if (k === 'monstruo' && !scene) { a.mult = 1 + 0.9 * growK; a.sprite.scale.set(a.base * a.mult * (a.sprite.scale.x < 0 ? -1 : 1), a.base * a.mult); a.sprite.tint = growK > 0.66 ? 0xffb0a0 : growK > 0.33 ? 0xffd8cc : 0xffffff; } const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); if (a.mapT > 0) a.mapT -= dt; a.sprite.visible = playing || !!sp || (k === 'heroe' && mapaT > 0) || (k === 'hada' && a.mapT > 0); if (k === 'hada' && !sp && !(a.mapT > 0) && a.onMap) { a.onMap = false; a.sprite.x = 90; a.baseY = 520; a.sprite.scale.set(a.base); } if (k === 'heroe' && !sp && mapaT <= 0 && a.onMap) { a.onMap = false; a.sprite.x = 1185; a.baseY = 712; a.sprite.scale.set(a.base); } }
+    for (const k in actors) { const a = actors[k]; a.update(dt); if (k === 'heroe') { if (a.flash > 0) a.flash -= dt; a.sprite.tint = a.flash > 0 ? (Math.floor(T * 14) % 2 ? 0xcaa6ff : 0xffffff) : 0xffffff; } if (k === 'monstruo' && !scene) { a.mult = 1 + 0.9 * growK; a.sprite.scale.set(a.base * a.mult * (a.sprite.scale.x < 0 ? -1 : 1), a.base * a.mult); a.sprite.tint = growK > 0.66 ? 0xffb0a0 : growK > 0.33 ? 0xffd8cc : 0xffffff; } const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); if (a.mapT > 0) a.mapT -= dt; a.sprite.visible = playing || !!sp || (k === 'heroe' && mapaT > 0) || (k === 'hada' && a.mapT > 0); if (k === 'hada' && !sp && !(a.mapT > 0) && a.onMap) { a.onMap = false; a.sprite.x = 90; a.baseY = 520; a.sprite.scale.set(a.base); } if (k === 'heroe' && !sp && mapaT <= 0 && a.onMap) { a.onMap = false; a.sprite.x = 1185; a.baseY = 712; a.sprite.scale.set(a.base); } }
     mapaT = Math.max(0, mapaT - dt);
     rays.children.forEach((r, i) => { r.rotation = r.baseRot + Math.sin(T * 0.12 + r.ph) * 0.05; r.alpha = 0.035 + 0.025 * Math.sin(T * 0.4 + r.ph); });
     for (const s of motes) { s.y += s.vy * dt; s.x += Math.sin(T * 0.5 + s.ph) * 6 * dt; if (s.y < -20) { s.y = H + 20; s.x = Math.random() * W; }
@@ -124,10 +124,10 @@ const PX = (function () {
     on: () => ready && want,
     show(v, mode) { want = !!v; if (ready) { const pl = mode === 'play'; panel.visible = pl; playing = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },
-    hit(x, y, perfect) {
+    hit(x, y, perfect, hard) {
       if (!ready) return false;
-      react('hit'); fly(x, y, 'heroe', perfect ? 0x7fd8be : 0xe8d9b0, 12);
-      const tint = perfect ? 0x7fd8be : 0xe8d9b0;
+      react('hit'); fly(x, y, 'heroe', hard ? 0xb98cff : perfect ? 0x7fd8be : 0xe8d9b0, hard ? 30 : 12); if (hard && actors.heroe) actors.heroe.flash = 0.8;
+      const tint = hard ? 0xb98cff : perfect ? 0x7fd8be : 0xe8d9b0;
       addRing(soft, x, y, 1.2, 2.2, 0.45, 0.9, tint);      // destello
       addRing(ring, x, y, 0.25, 0.9, 0.55, 0.8, tint);     // onda
       for (let i = 0; i < 22; i++) { const p = pool.pop() || Object.assign(new PIXI.Sprite(soft), {}); p.anchor.set(0.5); const a = Math.random() * 6.283, v = 90 + Math.random() * 240;

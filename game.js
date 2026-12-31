@@ -203,8 +203,8 @@ function addScore(n) {
   const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * (L.tempoMul || 1) * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
-  const pts = Math.round(60 + 20 * speedF + 20 * tuneF) + (isHard(n.bin.midi) ? 25 : 0);
-  score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(n.x, noteY(n.bin.step), tuneF > 0.8)) FX.burst(n.x, noteY(n.bin.step));
+  const pts = Math.round(60 + 20 * speedF + 20 * tuneF) + (isHard(n.bin.midi) ? 40 : 0);
+  score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(n.x, noteY(n.bin.step), tuneF > 0.8, isHard(n.bin.midi))) FX.burst(n.x, noteY(n.bin.step)); if (isHard(n.bin.midi)) FX.burst(n.x, noteY(n.bin.step), 34, '#c9a0ff');
   onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), fast: react <= L.hold + 0.35 });
 }
 
@@ -239,8 +239,8 @@ function updateRhythm(dt) {
     if (!n.resolved && nowBeat > n.onset + n.d) {
       n.resolved = true; n.cover = n.onTune / (n.d * spb);
       if (n.cover >= (L.cover || 0.65)) {
-        const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF) + (isHard(n.bin.midi) ? 25 : 0);
-        score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(LINE_X, noteY(n.bin.step), tuneF > 0.8)) FX.burst(LINE_X, noteY(n.bin.step));
+        const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF) + (isHard(n.bin.midi) ? 40 : 0);
+        score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(LINE_X, noteY(n.bin.step), tuneF > 0.8, isHard(n.bin.midi))) FX.burst(LINE_X, noteY(n.bin.step)); if (isHard(n.bin.midi)) FX.burst(LINE_X, noteY(n.bin.step), 34, '#c9a0ff');
         onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), precise: n.firstLag !== undefined && n.firstLag <= 0.18, whole: n.d >= 2 && n.cover >= 0.95, rhythm: true });
         n.done = true; bump(); SFX.fly(); flying.push({ bin: n.bin, x0: LINE_X, y0: DUCK_Y, t: 0 });
       } else n.failed = true;
@@ -385,7 +385,14 @@ function drawDucks() {
     const y = DUCK_Y + wob + (1 - fin) * -26 + (1 - fout) * -18, tilt = Math.cos(t * d.f + d.ph) * 0.1 * (d.amp / 14);
     const glow = n.good ? '#7fd8be' : n.near ? '#e0bd62' : null;
     g.save(); g.globalAlpha = a; g.translate(n.x, y); g.rotate(tilt); g.translate(-n.x, -y);
-    spiritKind = kindOf(n.bin.step); drawDuck(n.x, y, d.sc * (0.85 + 0.15 * a), -1, glow, t * d.fl * 0.3 + d.ph); g.restore();
+    const hard = isHard(n.bin.midi), jx = hard ? (Math.random() - 0.5) * 3 : 0, jy = hard ? (Math.random() - 0.5) * 3 : 0;
+    spiritKind = kindOf(n.bin.step); drawDuck(n.x + jx, y + jy, d.sc * (0.85 + 0.15 * a), -1, hard ? '#b07aff' : glow, t * d.fl * 0.3 + d.ph);
+    if (hard) {   // energía inestable: halo violeta, rayitos y chispas sueltas
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,140,255,.85)'; g.lineWidth = 2; g.shadowColor = '#b07aff'; g.shadowBlur = 12;
+      for (let k = 0; k < 3; k++) { const a0 = Math.random() * 6.283, r0 = 24, r1 = 44 + Math.random() * 14; g.beginPath(); g.moveTo(n.x + Math.cos(a0) * r0, y + Math.sin(a0) * r0); g.lineTo(n.x + Math.cos(a0 + 0.25) * (r0 + r1) / 2, y + Math.sin(a0 + 0.25) * (r0 + r1) / 2); g.lineTo(n.x + Math.cos(a0 - 0.1) * r1, y + Math.sin(a0 - 0.1) * r1); g.stroke(); }
+      g.restore(); if (Math.random() < 0.6) FX.trail(n.x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50, '#c9a0ff');
+    }
+    g.restore();
   }
   for (const q of scared) {   // pato asustado: da una vuelta en el aire y se esfuma
     g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, DUCK_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(DUCK_Y - q.t * 90));
