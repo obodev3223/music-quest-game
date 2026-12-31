@@ -1,5 +1,5 @@
 // Mapa de la isla (menú de niveles): islas flotantes de CraftPix (assets/mapa, no incluido en el repo público).
-// La zona actual (8 niveles) se ve a color y las demás, grises y con niebla. Si faltan las imágenes, el menú usa los nenúfares.
+// La zona actual (8 niveles) se ve a color y las demás, grises y con niebla. Si faltan las imágenes, el menú usa islas sencillas.
 const IslaMap = (function () {
   const IMG = {}; let loaded = 0;
   const NAMES = []; for (let k = 1; k <= 11; k++) NAMES.push('isla_' + k); NAMES.push('casa', 'cristal', 'cueva');

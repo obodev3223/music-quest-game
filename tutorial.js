@@ -1,5 +1,5 @@
 // Tutorial en pantalla (≈1 min): micrófono → tocar la nota en el foco → afinación → mantener y seguir el pulso.
-// Poco texto, pato guía (sin nombre), botón «Saltar». Se lanza solo antes del primer nivel de cada alumno y se repite desde Opciones.
+// Poco texto, Lena de guía, botón «Saltar». Se lanza solo antes del primer nivel de cada alumno y se repite desde Opciones.
 const Tut = (function () {
   const TOL = 25, HOLD = 0.5, PULSE_NEED = 2.5, BPM = 72;
   let step = 0, st = 0, ok = 0, heard = 0, done = 0, wrong = 0, noteX = 0, onEnd = null, lastBeat = -1, cheer = '', hintShown = '';
@@ -21,7 +21,7 @@ const Tut = (function () {
   }
   const cur = () => STEPS[step];
   function begin(cb) {
-    onEnd = cb || null; state = 'tut'; who.style.display = 'none'; go(0);
+    onEnd = cb || null; state = 'tut'; go(0);
   }
   function go(i) { step = i; st = 0; ok = 0; heard = 0; done = 0; wrong = 0; noteX = W + 30; lastBeat = -1; cheer = ''; hintShown = ''; }
   function finish() {
@@ -33,7 +33,7 @@ const Tut = (function () {
     if (cheer) return cheer;
     if (c.id === 'mic') {
       if (micTried && !micOn) return 'No te oigo todavía. Mira ⚙ Opciones › Probar micrófono, o toca «Seguir».';
-      return '¡Hola! Soy sin nombre 🦆 Toca una nota con tu oboe para que te oiga.';
+      return '¡Hola! Soy Lena ✨ Toca una nota con tu oboe para que te oiga.';
     }
     const lab = SOLFEO[c.note[0]];
     if (c.id === 'note') {
@@ -64,7 +64,7 @@ const Tut = (function () {
       const b = Math.floor(st * BPM / 60);
       if (b !== lastBeat) { lastBeat = b; SFX.tick(); }
       if (good) ok += dt; else ok = Math.max(0, ok - dt * 0.5);
-      if (ok >= PULSE_NEED) win('🎉 ¡Lo has conseguido! ¡A comer notas!');
+      if (ok >= PULSE_NEED) win('🎉 ¡Lo has conseguido! ¡A despertar gemas!');
     } else {
       if (good) ok += dt; else ok = Math.max(0, ok - dt * 0.5);
       if (ok >= (c.id === 'tune' ? 0.7 : HOLD)) win(c.id === 'note' ? '¡Muy bien! 🎯' : '¡Afinadísima! 🎯');
@@ -75,7 +75,7 @@ const Tut = (function () {
     if (!PX.hit(ZONE_C, y, true)) FX.burst(ZONE_C, y);
   }
   function staff(c) {
-    PX.zone({ reading: true, x0: ZONE_X0, x1: ZONE_X1, inZone: noteX <= ZONE_X1, good: !!c.good, near: !!c.near });
+    PX.zone({ reading: true, x0: ZONE_X0, x1: ZONE_X1, y0: STAFF_BOTTOM - 4 * LINE_GAP - 56, y1: STAFF_BOTTOM + 56, lines: [0, 1, 2, 3, 4].map(i => STAFF_BOTTOM - i * LINE_GAP), beat: c.id === 'pulse' ? st * BPM / 60 : 0, inZone: noteX <= ZONE_X1, good: !!c.good, near: !!c.near });
     if (!PX.on()) { g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill(); }
     g.strokeStyle = 'rgba(225,232,240,.62)'; g.lineWidth = 2;
     for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
@@ -118,7 +118,7 @@ const Tut = (function () {
       if (c.id === 'pulse') pulseRow(c);
       const col = c.good ? '#7fd8be' : c.near ? '#e0bd62' : '#f4efe0';
       g.globalAlpha = Math.max(0.15, a); drawNote(noteX, y, col, n.step, true, n.acc, true);
-      spiritKind = kindOf(parse(c.note).step); drawDuck(noteX, DUCK_Y + Math.sin(t * 2 + step) * 6, 1, -1, c.good ? '#7fd8be' : c.near ? '#e0bd62' : null, t * 12); g.globalAlpha = 1;
+      drawSpirit(kindOf(n.step), noteX, SPIRIT_Y + Math.sin(t * 2 + step) * 6, 0.95, c.good ? '#7fd8be' : c.near ? '#e0bd62' : null, t * 12); g.globalAlpha = 1;
       if (noteX <= ZONE_X1) {   // barra de mantener la nota
         const need = c.id === 'pulse' ? PULSE_NEED : c.id === 'tune' ? 0.7 : HOLD;
         g.fillStyle = '#ffffff30'; g.fillRect(noteX - 40, y - 100, 80, 9); g.fillStyle = '#7fd8be'; g.fillRect(noteX - 40, y - 100, 80 * Math.min(1, ok / need), 9);
@@ -127,7 +127,7 @@ const Tut = (function () {
       const r = (st * 0.8) % 1; g.strokeStyle = 'rgba(127,216,190,' + (0.5 * (1 - r)).toFixed(2) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(ZONE_C, noteY(4), 40 + r * 90, 0, 7); g.stroke();
       g.fillStyle = heard > 0 ? '#7fd8be' : '#f4efe0'; g.font = '64px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🎶', ZONE_C, noteY(4) + 22);
     }
-    Msg.pose(74, 672, 1.1, cheer ? 'cheer' : (c.good ? 'happy' : wrong > 1.2 ? 'oops' : 'idle'), t, true);
+    if (PX.hasFairy()) PX.lena([90, 708, 150]); else Msg.guide(74, 655, 1.2, cheer ? 'cheer' : (c.good ? 'happy' : wrong > 1.2 ? 'oops' : 'idle'), t);
     bubble(say());
     btn(SKIP, 'Saltar ⏭', 'rgba(58,74,86,.85)');
     if (!done && (st > 12 || (c.id === 'mic' && micTried && !micOn))) btn(NEXT, 'Seguir ➡', 'rgba(47,111,112,.92)');

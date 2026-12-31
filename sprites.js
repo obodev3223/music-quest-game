@@ -1,6 +1,6 @@
 // Catálogo de sprites con NOMBRES LÓGICOS (papel en el juego → personaje del atlas). Para cambiar de pack basta con
 // regenerar assets/sprites/ y editar ROLES. El arte (CraftPix) NO está en este repositorio público: assets/ está en .gitignore
-// y se copia al desplegar desde el repositorio privado de assets. Si faltan los atlas, el juego sigue sin sprites (pato 2D).
+// y se copia al desplegar desde el repositorio privado de assets. Si faltan los atlas, el juego sigue sin sprites (Lena sencilla en 2D).
 const SPR = (function () {
   const DIR = 'assets/sprites/';
   const ROLES = {            // nombre lógico → clave en catalog.json

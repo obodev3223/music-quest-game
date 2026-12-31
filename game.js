@@ -1,7 +1,7 @@
 // Music Quest · núcleo del juego (paso 2)
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = cv.width, H = cv.height;
-let A4 = (function () { try { return Math.max(430, Math.min(450, +localStorage.getItem('hungry_oboe_a4') || 442)); } catch (e) { return 442; } })();   // La de referencia (Hz), se cambia en Opciones
+let A4 = (function () { try { return Math.max(430, Math.min(450, +localStorage.getItem('music_quest_a4') || 442)); } catch (e) { return 442; } })();   // La de referencia (Hz), se cambia en Opciones
 
 // ---------- Notas ----------
 const STEP = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
@@ -62,31 +62,8 @@ function drawClouds() {
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
 let audioCtx, analyser, abuf, micOn = false;
 const keys = {};
-// Desarrollo: al pulsar la tecla de una nota (1, 2, 3… o Q) suena su entonación mientras se mantiene, para oírla junto a la base.
-let keySound = (function () { try { return localStorage.getItem('hungry_oboe_keysound') === '1'; } catch (e) { return false; } })();
-function setKeySound(on) { keySound = on; if (!on) stopKeyTones(); try { localStorage.setItem('hungry_oboe_keysound', on ? '1' : '0'); } catch (e) {} }
-const keyTones = {};
-function keyMidi(k) {
-  if (!(L && state === 'play') || !bins) return null;
-  if (/^[1-9]$/.test(k) && bins[+k - 1]) return bins[+k - 1].midi + 0;
-  if (k === 'q' && bins[0]) return bins[0].midi + 0.4; // desafinada +40 cents
-  return null;
-}
-function startKeyTone(k) {
-  const m = keyMidi(k); if (m === null || !keySound || !actx || actx.state !== 'running' || keyTones[k]) return;
-  const t = actx.currentTime, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
-  o.type = 'triangle'; o.frequency.value = A4 * Math.pow(2, (m - 69) / 12); f.type = 'lowpass'; f.frequency.value = 2200;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.03);
-  o.connect(f).connect(g).connect(actx.destination); o.start(t); keyTones[k] = { o, g };
-}
-function stopKeyTone(k) {
-  const n = keyTones[k]; if (!n) return; delete keyTones[k]; const t = actx.currentTime;
-  n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(Math.max(n.g.gain.value, 0.0002), t); n.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); n.o.stop(t + 0.08);
-}
-function stopKeyTones() { Object.keys(keyTones).forEach(stopKeyTone); }
-addEventListener('keydown', e => { keys[e.key] = true; if (!e.repeat) startKeyTone(e.key); });
-addEventListener('keyup', e => { keys[e.key] = false; stopKeyTone(e.key); });
-addEventListener('blur', stopKeyTones);
+addEventListener('keydown', e => { keys[e.key] = true; });
+addEventListener('keyup', e => { keys[e.key] = false; });
 function currentPitch() {
   if (L && state === 'play') {
     for (let i = 0; i < bins.length; i++) if (keys[String(i + 1)]) return { midi: bins[i].midi, cents: 0 };
@@ -119,7 +96,7 @@ async function startMic(deviceId) {
 
 
 // ---------- Progreso por alumno (localStorage) ----------
-const KEY = 'hungry_oboe_v1';
+const KEY = 'music_quest_v1';
 function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, last: '' }; } catch (e) { return { students: {}, last: '' }; } }
 function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
 // El progreso se guarda por nivel «regular» (nº de niveles normales antes) y por canción (s:id), no por posición: así se pueden colocar canciones entre los niveles sin mover las estrellas.
@@ -128,21 +105,20 @@ function progress() { const d = db(), raw = (d.students[student] || { levels: {}
   return new Proxy(raw, { get: (t, k) => num(k) ? t[lvKey(+k)] : t[k], set: (t, k, v) => { t[num(k) ? lvKey(+k) : k] = v; return true; } }); }
 function record(i, df) { const r = progress()[i]; return (df === 1 ? r : r && r.d && r.d[df]) || { stars: 0, best: 0 }; }
 function saveResult(i, stars, sc) {
-  if (fromConfig || !student) return;
+  if (!student) return;
   const d = db(); const st = d.students[student] = d.students[student] || { levels: {} };
   const lv = st.levels[lvKey(i)] = st.levels[lvKey(i)] || { stars: 0, best: 0 };
   const rec = diff === 1 ? lv : ((lv.d = lv.d || {})[diff] = lv.d[diff] || { stars: 0, best: 0 });
   rec.stars = Math.max(rec.stars, stars); rec.best = Math.max(rec.best, sc);
   d.last = student; saveDb(d);
 }
-let unlockAll = (function () { try { return localStorage.getItem('hungry_oboe_unlock') === '1'; } catch (e) { return false; } })(), fromConfig = false;
-function unlocked(i) { return unlockAll || i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
+function unlocked(i) { return i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
 // Cada dificultad se desbloquea al completar la anterior en ese nivel
-function unlockedDiff(i, df) { return df === 1 || unlockAll || record(i, df - 1).stars >= 1; }
+function unlockedDiff(i, df) { return df === 1 || record(i, df - 1).stars >= 1; }
 const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
-let state = 'menu', levelIdx = 0, L = null, score = 0, popups = [], student = '', notes, bins, flying, misses, t = 0, mouth = 0, chomp = 0, msg = '', last = 0;
+let state = 'menu', levelIdx = 0, L = null, score = 0, popups = [], student = '', notes, bins, flying, misses, t = 0, msg = '', last = 0;
 let diff = 1, paused = false;
 // Pausa (Esc en ordenador): congela el juego y el reloj de audio; se reanuda donde estaba
 function setPause(v) {
@@ -260,14 +236,14 @@ function updateRhythm(dt) {
         const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF) + (isHard(n.bin.midi) ? 40 : 0);
         score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(LINE_X, noteY(n.bin.step), tuneF > 0.8, isHard(n.bin.midi))) FX.burst(LINE_X, noteY(n.bin.step)); if (isHard(n.bin.midi)) FX.burst(LINE_X, noteY(n.bin.step), 34, '#c9a0ff');
         onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), precise: n.firstLag !== undefined && n.firstLag <= 0.18, whole: n.d >= 2 && n.cover >= 0.95, rhythm: true });
-        n.done = true; bump(); SFX.fly(); flying.push({ bin: n.bin, x0: LINE_X, y0: DUCK_Y, t: 0 });
+        n.done = true; bump(); SFX.fly(); flying.push({ bin: n.bin, x0: LINE_X, y0: SPIRIT_Y, t: 0 });
       } else n.failed = true;
     }
-    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
+    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, SPIRIT_Y, 10, '#ffe082'); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); if (f.bin.count >= need(f.bin)) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; SFX.gem(); if (f.bin.count >= need(f.bin)) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && (L.song ? songIdx >= L.songNotes.length && !notes.length && !flying.length : bins.every(b => b.count >= L.perNote))) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
@@ -280,7 +256,7 @@ function update(dt) {
   Viz.sample(dt);
   if (state === 'play') trackTime(dt);
   for (const q of scared) q.t += dt; scared = scared.filter(q => q.t < 0.9);
-  FX.update(dt); t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
+  FX.update(dt); t += dt;
   if (state === 'tut') { Tut.update(dt); return; }
   if (state === 'intro') { Intro.update(dt); return; }
   if (state !== 'play') return;
@@ -301,29 +277,29 @@ function update(dt) {
     if (inZone && n.tIn === null) n.tIn = t;
     if (n.good) { n.centsSum += Math.abs(p.cents); n.centsN++; }
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
-    if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); SFX.fly(); flying.push({ bin: n.bin, x0: n.x, y0: DUCK_Y, t: 0 }); }
-    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
+    if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); SFX.fly(); flying.push({ bin: n.bin, x0: n.x, y0: SPIRIT_Y, t: 0 }); }
+    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(n); scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, SPIRIT_Y, 10, '#ffe082'); }
   }
   // Tocar antes de tiempo: suena la nota que viene, pero aún no está en la zona
   const incoming = notes.some(n => n.x > ZONE_X1 && n.x < ZONE_X1 + 420 && p && p.midi === n.bin.midi), inZ = notes.some(n => n.inZone);
   if (incoming && !inZ && t - lastHitT > 1.2) earlyT += dt; else earlyT = Math.max(Math.min(0, earlyT), earlyT - dt * 2);
   if (earlyT >= 0.4) {
     earlyCount++;
-    if (earlyCount >= EARLY_MAX) { earlyCount = 0; earlyT = -2.5; misses++; onMiss(); chomp = 0.35; Msg.early(0); }
+    if (earlyCount >= EARLY_MAX) { earlyCount = 0; earlyT = -2.5; misses++; onMiss(); Msg.early(0); }
     else { earlyT = -1.0; Msg.early(earlyCount); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); if (f.bin.count >= L.perNote) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; SFX.gem(); if (f.bin.count >= L.perNote) Msg.gem(f.bin); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
 // ---------- Dibujo ----------
-const binGap = () => Math.min(220, 920 / bins.length);   // los estanques dejan libre la esquina del pato guía
+const binGap = () => Math.min(220, 920 / bins.length);   // los pedestales dejan libre la esquina de abajo a la izquierda
 function binX(i) { return 770 + (i - (bins.length - 1) / 2) * binGap(); }
-const BIN_Y = 560, DUCK_Y = 462;   // estanques y carril de vuelo de los patos (bajo el pentagrama)
+const BIN_Y = 560, SPIRIT_Y = 462;   // pedestales de las gemas y carril de los espíritus (bajo el pentagrama)
 function drawStaff() {
   const px = PX.on();
   PX.zone({ reading: !L.rhythm, rhythm: !!L.rhythm, x0: ZONE_X0, x1: ZONE_X1, lineX: LINE_X, y0: STAFF_BOTTOM - 4 * LINE_GAP - 56, y1: STAFF_BOTTOM + 56, lines: [0, 1, 2, 3, 4].map(i => STAFF_BOTTOM - i * LINE_GAP), beat: nowBeat, inZone: notes.some(n => n.inZone), good: notes.some(n => n.good), near: notes.some(n => n.near) });
@@ -351,17 +327,17 @@ function drawNote(x, y, color, step, hollow, acc, whole) {   // whole = redonda 
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
   if (acc) { g.font = 'bold 34px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
-  if (whole) { if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7, true); g.fill('evenodd'); } g.shadowBlur = 0; return; }
-  if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#0d1b2a'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill(); }
+  if (whole) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7, true); g.fill('evenodd'); g.shadowBlur = 0; return; }
+  g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#0d1b2a'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill();
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
 }
-// Espíritus de energía (sustituyen a los patos): un tipo y color por nota (Do naranja, Re violeta, Mi turquesa, Fa blanco, Sol dorado, La azul, Si verde).
+// Espíritus de energía: un tipo y color por nota (Do naranja, Re violeta, Mi turquesa, Fa blanco, Sol dorado, La azul, Si verde).
 const SPIRIT = { 0: ['#ff9a4a', 'brasa'], 1: ['#a98bf0', 'aire'], 2: ['#4fd8d0', 'cristal'], 3: ['#f2f6ff', 'rayo'], 4: ['#f0c850', 'luz'], 5: ['#5aa8f0', 'gota'], 6: ['#6fd06a', 'hoja'] };
-let spiritKind = 4;   // la fija quien llama (kindOf) antes de dibujar; por defecto Sol
 const kindOf = step => ((step % 7) + 7) % 7;
-function drawSpirit(x, y, sc, glow, ph) {
-  const [col, form] = SPIRIT[spiritKind] || SPIRIT[4], pul = 1 + Math.sin(ph) * 0.06;
+// kind = kindOf(nota); (x, y) = centro; sc = escala; glow = color de resplandor opcional; ph = fase del latido
+function drawSpirit(kind, x, y, sc, glow, ph) {
+  const [col, form] = SPIRIT[kind], pul = 1 + Math.sin(ph) * 0.06;
   g.save(); g.translate(x, y); g.scale(sc * pul, sc * pul);
   g.shadowColor = glow || col; g.shadowBlur = glow ? 30 : 18;
   const hg = g.createRadialGradient(-6, -8, 2, 0, 0, 26); hg.addColorStop(0, '#fff'); hg.addColorStop(0.35, col); hg.addColorStop(1, col + '55');
@@ -379,32 +355,18 @@ function drawSpirit(x, y, sc, glow, ph) {
   g.strokeStyle = '#1b2a36'; g.lineWidth = 2; g.beginPath(); g.arc(1, 7, 5, 0.15, Math.PI - 0.15); g.stroke();
   g.restore();
 }
-// Pato de goma amarillo (ya no se usa en el juego; drawDuck dibuja el espíritu). (x, y) = centro; dir = -1 mira a la izquierda; glow = color de resplandor opcional.
-function drawDuck(x, y, sc, dir, glow, flap) {
-  drawSpirit(x, y, sc * 0.95, glow, flap); return;
-  g.save(); g.translate(x, y); g.scale(sc * dir, sc);
-  if (glow) { g.shadowColor = glow; g.shadowBlur = 22; }
-  g.fillStyle = '#e9cf8e'; g.beginPath(); g.ellipse(0, 4, 26, 17, 0, 0, 7); g.fill();            // cuerpo
-  g.beginPath(); g.moveTo(-20, 0); g.quadraticCurveTo(-36, -8, -34, -20); g.quadraticCurveTo(-24, -10, -12, -6); g.fill();   // cola
-  g.beginPath(); g.arc(18, -14, 13, 0, 7); g.fill();                                              // cabeza
-  g.shadowBlur = 0;
-  g.fillStyle = '#d98a4a'; g.beginPath(); g.moveTo(28, -15); g.quadraticCurveTo(40, -16, 40, -11); g.quadraticCurveTo(34, -8, 28, -9); g.closePath(); g.fill();   // pico
-  g.fillStyle = '#1b2a36'; g.beginPath(); g.arc(21, -18, 2.6, 0, 7); g.fill();                    // ojo
-  g.fillStyle = '#c9a552'; g.beginPath(); g.ellipse(-3, 3 - Math.sin(flap) * 7, 15, 8, -0.5 + Math.sin(flap) * 0.5, 0, 7); g.fill();   // ala
-  g.restore();
-}
 const cl01 = v => Math.max(0, Math.min(1, v)), ease = k => k * k * (3 - 2 * k);
-function drawDucks() {
+function drawSpirits() {
   for (const n of notes) {
-    if (!n.dk) n.dk = { ph: Math.random() * 6.28, amp: 4 + Math.random() * 10, f: 1.6 + Math.random() * 2.2, fl: 9 + Math.random() * 7, sc: 0.92 + Math.random() * 0.16, ph2: Math.random() * 6.28 };
-    const d = n.dk, fin = ease(cl01((W + 30 - n.x) / 150)), fout = ease(cl01((n.x - (STAFF_X0 + 20)) / 130)), a = Math.min(fin, fout);   // entrada y salida suaves
+    if (!n.mv) n.mv = { ph: Math.random() * 6.28, amp: 4 + Math.random() * 10, f: 1.6 + Math.random() * 2.2, fl: 9 + Math.random() * 7, sc: 0.92 + Math.random() * 0.16, ph2: Math.random() * 6.28 };
+    const d = n.mv, fin = ease(cl01((W + 30 - n.x) / 150)), fout = ease(cl01((n.x - (STAFF_X0 + 20)) / 130)), a = Math.min(fin, fout);   // entrada y salida suaves
     if (a <= 0) continue;
-    const wob = Math.sin(t * d.f + d.ph) * d.amp + Math.sin(t * d.f * 2.3 + d.ph2) * 2.5;       // vaivén propio de cada pato
-    const y = DUCK_Y + wob + (1 - fin) * -26 + (1 - fout) * -18, tilt = Math.cos(t * d.f + d.ph) * 0.1 * (d.amp / 14);
+    const wob = Math.sin(t * d.f + d.ph) * d.amp + Math.sin(t * d.f * 2.3 + d.ph2) * 2.5;       // vaivén propio de cada espíritu
+    const y = SPIRIT_Y + wob + (1 - fin) * -26 + (1 - fout) * -18, tilt = Math.cos(t * d.f + d.ph) * 0.1 * (d.amp / 14);
     const glow = n.good ? '#7fd8be' : n.near ? '#e0bd62' : null;
     g.save(); g.globalAlpha = a; g.translate(n.x, y); g.rotate(tilt); g.translate(-n.x, -y);
     const hard = isHard(n.bin.midi), jx = hard ? (Math.random() - 0.5) * 3 : 0, jy = hard ? (Math.random() - 0.5) * 3 : 0;
-    spiritKind = kindOf(n.bin.step); drawDuck(n.x + jx, y + jy, d.sc * (0.85 + 0.15 * a), -1, hard ? '#b07aff' : glow, t * d.fl * 0.3 + d.ph);
+    drawSpirit(kindOf(n.bin.step), n.x + jx, y + jy, d.sc * (0.85 + 0.15 * a) * 0.95, hard ? '#b07aff' : glow, t * d.fl * 0.3 + d.ph);
     if (hard) {   // energía inestable: halo violeta, rayitos y chispas sueltas
       g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,140,255,.85)'; g.lineWidth = 2; g.shadowColor = '#b07aff'; g.shadowBlur = 12;
       for (let k = 0; k < 3; k++) { const a0 = Math.random() * 6.283, r0 = 24, r1 = 44 + Math.random() * 14; g.beginPath(); g.moveTo(n.x + Math.cos(a0) * r0, y + Math.sin(a0) * r0); g.lineTo(n.x + Math.cos(a0 + 0.25) * (r0 + r1) / 2, y + Math.sin(a0 + 0.25) * (r0 + r1) / 2); g.lineTo(n.x + Math.cos(a0 - 0.1) * r1, y + Math.sin(a0 - 0.1) * r1); g.stroke(); }
@@ -412,32 +374,36 @@ function drawDucks() {
     }
     g.restore();
   }
-  for (const q of scared) {   // pato asustado: da una vuelta en el aire y se esfuma
-    g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, DUCK_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(DUCK_Y - q.t * 90));
-    spiritKind = q.k === undefined ? 4 : q.k; drawDuck(q.x, DUCK_Y - q.t * 90, 1, -1, null, t * 30); g.restore();
-    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡uy!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
+  for (const q of scared) {   // espíritu asustado: da una vuelta en el aire y se esfuma
+    g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, SPIRIT_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(SPIRIT_Y - q.t * 90));
+    drawSpirit(4, q.x, SPIRIT_Y - q.t * 90, 0.95, null, t * 30); g.restore();
+    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡uy!', q.x + 10, SPIRIT_Y - 40 - q.t * 40); g.globalAlpha = 1;
   }
 }
 // Gemas por nota (arte CraftPix en assets/gemas, no incluido en el repo público): se llenan de color al acertar esa nota.
 const GEMS = {}; ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'].forEach(n => { const im = new Image(); im.onload = () => { GEMS[n] = im; }; im.src = 'assets/gemas/gema_' + n + '.png'; });
-function drawGem(name, x, y, size, fill) {   // fill 0..1: base apagada y color que sube desde abajo
-  const im = GEMS[name]; if (!im) return false;
+function drawGem(name, col, x, y, size, fill) {   // fill 0..1: base apagada y color que sube desde abajo
+  const im = GEMS[name];
+  if (!im) {   // sin imagen: gema sencilla del color de la nota
+    const r = size * 0.42, shape = () => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.8, y - r * 0.3); g.lineTo(x, y + r); g.lineTo(x - r * 0.8, y - r * 0.3); g.closePath(); };
+    g.save(); g.fillStyle = col; g.globalAlpha = 0.28; shape(); g.fill(); g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    g.clip(); g.fillRect(x - r, y + r - 2 * r * fill, 2 * r, 2 * r * fill); g.restore(); return;
+  }
   const w = size, h = size * im.height / im.width, x0 = x - w / 2, y0 = y - h / 2;
   g.save(); g.globalAlpha = 0.28; g.drawImage(im, x0, y0, w, h); g.restore();
   if (fill > 0) { g.save(); g.beginPath(); g.rect(x0 - 8, y0 + h * (1 - fill), w + 16, h * fill + 8); g.clip(); if (fill >= 1) { g.shadowColor = '#fff'; g.shadowBlur = 26; } g.drawImage(im, x0, y0, w, h); g.restore(); }
-  return true;
 }
 function drawBins() {
   bins.forEach((b, i) => {
     const x = binX(i), full = b.count >= need(b), cy = BIN_Y + 40, rx = Math.min(95, binGap() / 2 - 6), ry = rx * 0.42, sc = rx / 95;
-    g.fillStyle = full ? '#1f3320' : '#0a2028'; g.beginPath(); g.ellipse(x, cy + 4, rx + 9, ry + 8, 0, 0, 7); g.fill();            // orilla
-    const wg = g.createLinearGradient(0, cy - ry, 0, cy + ry); wg.addColorStop(0, full ? '#7f9a5a' : '#3f7f88'); wg.addColorStop(1, full ? '#2f4a2a' : '#10303a');
-    g.fillStyle = wg; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, 7); g.fill();                                                      // agua
-    g.strokeStyle = 'rgba(232,217,176,.3)'; g.lineWidth = 1.5;
-    for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
-    g.strokeStyle = '#2c4a3a'; g.lineWidth = 3;                                                                                         // juncos
-    for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    if (!drawGem(b.label.replace(/[♯♭]/g, ''), x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, b.count / need(b)))) { spiritKind = kindOf(b.step); } if (isHard(b.midi)) { g.save(); const hx = x, hy = cy - 30 * sc - 8, hr = (74 * sc + 10) * 0.62; g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(170,110,255,' + (0.55 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')'; g.lineWidth = 4; g.shadowColor = '#b07aff'; g.shadowBlur = 16; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke(); g.fillStyle = '#d8b8ff'; for (let k = 0; k < 4; k++) { const a = t * 2.4 + k * 1.57 + Math.sin(t * 7 + k) * 0.4; g.beginPath(); g.arc(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr, 2.5, 0, 7); g.fill(); } g.restore(); } if (!GEMS[b.label.replace(/[♯♭]/g, '')]) for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    // pedestal de piedra: base, tapa y aro que se enciende con el color de la nota al completar la gema
+    const col = SPIRIT[kindOf(b.step)][0];
+    g.fillStyle = '#1d1838'; g.beginPath(); g.ellipse(x, cy + 14 * sc, rx, ry, 0, 0, 7); g.fill(); g.fillRect(x - rx, cy, rx * 2, 14 * sc);
+    const wg = g.createLinearGradient(0, cy - ry, 0, cy + ry); wg.addColorStop(0, '#5a4f8f'); wg.addColorStop(1, '#342b63');
+    g.fillStyle = wg; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, 7); g.fill();
+    g.save(); g.strokeStyle = full ? col : 'rgba(212,179,94,.55)'; g.lineWidth = full ? 4 : 2; if (full) { g.shadowColor = col; g.shadowBlur = 18; }
+    g.beginPath(); g.ellipse(x, cy, rx * 0.8, ry * 0.8, 0, 0, 7); g.stroke(); g.restore();
+    drawGem(b.label.replace(/[♯♭]/g, ''), SPIRIT[kindOf(b.step)][0], x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, b.count / need(b))); if (isHard(b.midi)) { g.save(); const hx = x, hy = cy - 30 * sc - 8, hr = (74 * sc + 10) * 0.62; g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(170,110,255,' + (0.55 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')'; g.lineWidth = 4; g.shadowColor = '#b07aff'; g.shadowBlur = 16; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke(); g.fillStyle = '#d8b8ff'; for (let k = 0; k < 4; k++) { const a = t * 2.4 + k * 1.57 + Math.sin(t * 7 + k) * 0.4; g.beginPath(); g.arc(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr, 2.5, 0, 7); g.fill(); } g.restore(); }
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + need(b), x, cy + ry + 44); g.shadowBlur = 0;
   });
@@ -449,7 +415,6 @@ function draw() {
   PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
   if (state === 'play' && L) PX.grow(L.lives ? misses / L.lives : Math.min(1, misses / 8));
   g.textAlign = 'center';
-  if (state === 'config') { drawConfig(); drawVersion(); return; }
   if (state === 'ach') { drawAch(); drawVersion(); return; }
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
@@ -459,7 +424,7 @@ function draw() {
   if (state === 'intro') { Intro.draw(frameDt); drawVersion(); return; }
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
-  drawStaff(); drawDucks(); drawBins();
+  drawStaff(); drawSpirits(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name + (diff > 1 ? ' · ' + DIFF_NAMES[diff] : ''), 24, 40);
   g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
   { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px Nunito, system-ui, sans-serif'; g.fillStyle = lv >= 0 && lv <= 2 ? '#d9534f' : '#d9776f'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px Nunito, system-ui, sans-serif'; }
@@ -484,7 +449,7 @@ function draw() {
   for (const f of flying) { // salto parabólico al contenedor
     const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y + 10, k = ease(Math.min(1, f.t));
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
-    FX.trail(x, y, SPIRIT[kindOf(f.bin.step)][0]); if (!R3.on()) { spiritKind = kindOf(f.bin.step); } if (!R3.on()) drawDuck(x, y, 1 - 0.4 * k, k < 0.5 ? -1 : 1, '#69f0ae', t * 20);
+    FX.trail(x, y, SPIRIT[kindOf(f.bin.step)][0]); drawSpirit(kindOf(f.bin.step), x, y, (1 - 0.4 * k) * 0.95, '#69f0ae', t * 20);
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#e8d9b0'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
@@ -524,17 +489,10 @@ function drawEndButtons() {
   for (const b of endButtons()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
 }
 function endClick(p) { for (const b of endButtons()) if (hit(b, p)) { SFX.tick(); b.fn(); return; } }
-function drawBackground() {
-  const gr = g.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, '#2196f3'); gr.addColorStop(1, '#b3e5fc');   // cielo azul
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const sg = g.createRadialGradient(1100, 90, 10, 1100, 90, 170); sg.addColorStop(0, 'rgba(255,241,118,.95)'); sg.addColorStop(1, 'rgba(255,241,118,0)');
-  g.fillStyle = sg; g.fillRect(900, 0, 380, 300);
-  g.fillStyle = 'rgba(255,255,255,.55)';   // nubes
-  for (let k = 0; k < 4; k++) { const cx = ((k * 360 + t * 12) % (W + 300)) - 150, cy = 90 + (k % 2) * 60; for (const [dx, dy, rr] of [[0, 0, 34], [36, -10, 42], [76, 2, 30]]) { g.beginPath(); g.arc(cx + dx, cy + dy, rr, 0, 7); g.fill(); } }
-  // colinas verdes, solo en la parte baja (donde están los estanques)
-  g.fillStyle = '#43a047'; g.beginPath(); g.moveTo(0, 520); for (let xx = 0; xx <= W; xx += 40) g.lineTo(xx, 520 - Math.sin(xx / 170) * 22); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-  g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(0, 580); for (let xx = 0; xx <= W; xx += 40) g.lineTo(xx, 565 + Math.sin(xx / 110 + 1) * 20); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-  for (let k = 0; k < 14; k++) { const fx = (k * 97 + 40) % W, fy = 690 + (k * 37) % 25, c = ['#ff80ab', '#ffeb3b', '#ff9800', '#b388ff'][k % 4]; g.fillStyle = c; for (let p = 0; p < 5; p++) { g.beginPath(); g.arc(fx + Math.cos(p * 1.256) * 6, fy + Math.sin(p * 1.256) * 6, 4, 0, 7); g.fill(); } g.fillStyle = '#fff59d'; g.beginPath(); g.arc(fx, fy, 3, 0, 7); g.fill(); }
+let bg2d = null;
+function drawBackground() {   // sin WebGL: el mismo paisaje nocturno de PixiJS, dibujado una sola vez en un canvas aparte
+  if (!bg2d) { bg2d = document.createElement('canvas'); bg2d.width = W; bg2d.height = H; PX.background(bg2d.getContext('2d')); }
+  g.drawImage(bg2d, 0, 0);
 }
 function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#8a96a0'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
 
@@ -542,39 +500,22 @@ function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillSt
 // Coloca los campos de texto HTML sobre el canvas respetando el escalado y las bandas negras
 function placeUI() {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
-  if (who.style.display !== 'none') { who.style.top = (oy + 84 * k) + 'px'; whoIn.style.fontSize = (22 * k) + 'px'; }
   if (newName.style.display !== 'none') {
     Object.assign(newName.style, { left: (ox + 440 * k) + 'px', top: (oy + 112 * k) + 'px', width: (400 * k) + 'px', height: (54 * k) + 'px', fontSize: (26 * k) + 'px' });
-  }
-  if (cfgName.style.display !== 'none') {
-    Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
 }
 let frameDt = 0.016;
 let prevState = '', transT = 0;
 function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); drawToasts(dt);
   if (state !== prevState) { prevState = state; transT = 0.28; }
-  if (transT > 0) { g.fillStyle = 'rgba(14,110,140,' + (transT / 0.28 * 0.75) + ')'; g.fillRect(0, 0, W, H); transT -= dt; } R3.render(t); requestAnimationFrame(frame); }
-function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
-const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, DEV1 = { x: 1000, y: 12, w: 126, h: 30 }, DEV2 = { x: 1134, y: 12, w: 126, h: 30 }, PROFBTN = { x: 270, y: 664, w: 250, h: 40 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 }, VIZBTN = { x: 810, y: 664, w: 250, h: 40 }, VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
+  if (transT > 0) { g.fillStyle = 'rgba(14,110,140,' + (transT / 0.28 * 0.75) + ')'; g.fillRect(0, 0, W, H); transT -= dt; } requestAnimationFrame(frame); }
+const VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
-const who = document.getElementById('who'), whoIn = document.getElementById('whoIn'), list = document.getElementById('students');
 function setStudent(n) { student = n.trim(); if (student) loadStudent(); else { S = null; A = null; loadedFor = null; } sessionSecs = 0; }
-function refreshList() { const d = db(); list.innerHTML = Object.keys(d.students).map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join(''); }
-refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
-whoIn.addEventListener('input', () => setStudent(whoIn.value));
-who.style.display = 'none';   // el nombre ahora se escribe al crear el perfil
-function leaveLevel() { setPause(false); if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
-let devArm = { k: null, t: 0 };
-function devAction(k) {   // solo para pruebas: pide confirmar con un segundo toque
-  if (!student) { openCreate(); return; }
-  if (!(devArm.k === k && performance.now() - devArm.t < 3000)) { devArm = { k, t: performance.now() }; return; }
-  devArm = { k: null, t: 0 };
-  if (k === 'perfil') { deleteProfile(student); toMenu(); }
-  else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
-}
+setStudent(db().last || '');
+function leaveLevel() { toMenu(); }
 function toMenu() {
-  setPause(false); stopClock(); who.style.display = 'none'; cfgName.style.display = 'none'; refreshList();
+  setPause(false); stopClock();
   if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
   state = 'menu'; Menu.focus();
 }
@@ -594,7 +535,6 @@ cv.addEventListener('pointerdown', async e => {
   else if (state === 'intro') Intro.click(p);
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
-  else if (state === 'config') configClick(p);
   else if (state === 'ach') { if (hit(achBack, p)) { if (profileFrom) { profileFrom = false; state = 'profile'; } else toMenu(); } }
   else if (state === 'profile') profileClick(p);
   else if (state === 'create') createClick(p);

@@ -52,7 +52,7 @@ const PX = (function () {
     app.ticker.add((tk) => tick(Math.min(0.05, tk.deltaMS / 1000)));
     ready = true; apply(); loadCast();
   }
-  // Reparto con sprites (héroe, hada, monstruo de la zona). Si no hay atlas, no se muestra y sigue el pato 2D.
+  // Reparto con sprites (héroe, hada, monstruo de la zona). Si no hay atlas, no se muestra y Lena se dibuja en 2D (messages.js).
   async function loadZoneBg() {   // fondo de la zona: gris al principio y a color según el progreso (zoneK 0..1)
     try {
       const [gr, co] = await Promise.all([PIXI.Assets.load('assets/fondos/fondo_aguas_gris.jpg'), PIXI.Assets.load('assets/fondos/fondo_aguas.jpg')]);
@@ -121,7 +121,7 @@ const PX = (function () {
   }
   function addRing(tex, x, y, s0, grow, life, a0, tint) { const r = new PIXI.Sprite(tex); r.anchor.set(0.5); r.position.set(x, y); r.tint = tint; Object.assign(r, { age: 0, life, s0, grow, a0 }); r.scale.set(s0); fx.addChild(r); rings.push(r); }
   return {
-    init, ready: () => ready, react, lena(l) { lenaPos = l; lenaT = 0.2; }, mapa(l) { if (!actors.heroe || !l) return; mapaT = 0.2; const a = actors.heroe; if (!a.onMap) { a.sprite.x = l[0]; a.baseY = l[1]; a.onMap = true; } a.sprite.x += (l[0] - a.sprite.x) * 0.15; a.baseY += (l[1] - a.baseY) * 0.15; a.sprite.scale.set(l[2] / a.def.frameHeight); const f = actors.hada; if (f) { if (!f.onMap) { f.sprite.x = l[0] - 70; f.baseY = l[1] - 70; f.onMap = true; } f.sprite.x += (l[0] - 70 - f.sprite.x) * 0.1; f.baseY += (l[1] - 70 - f.baseY) * 0.1; f.sprite.scale.set(52 / f.def.frameHeight); f.sprite.visible = true; f.mapT = 0.2; } }, zoneBg: () => !!bgGray, introBg(v) { introBg = !!v; }, colorZone(k) { zoneK = Math.max(0, Math.min(1, k)); }, grow(v) { growK += (Math.max(0, Math.min(1, v)) - growK) * 0.08; }, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
+    init, background, ready: () => ready, react, lena(l) { lenaPos = l; lenaT = 0.2; }, mapa(l) { if (!actors.heroe || !l) return; mapaT = 0.2; const a = actors.heroe; if (!a.onMap) { a.sprite.x = l[0]; a.baseY = l[1]; a.onMap = true; } a.sprite.x += (l[0] - a.sprite.x) * 0.15; a.baseY += (l[1] - a.baseY) * 0.15; a.sprite.scale.set(l[2] / a.def.frameHeight); const f = actors.hada; if (f) { if (!f.onMap) { f.sprite.x = l[0] - 70; f.baseY = l[1] - 70; f.onMap = true; } f.sprite.x += (l[0] - 70 - f.sprite.x) * 0.1; f.baseY += (l[1] - 70 - f.baseY) * 0.1; f.sprite.scale.set(52 / f.def.frameHeight); f.sprite.visible = true; f.mapT = 0.2; } }, zoneBg: () => !!bgGray, introBg(v) { introBg = !!v; }, colorZone(k) { zoneK = Math.max(0, Math.min(1, k)); }, grow(v) { growK += (Math.max(0, Math.min(1, v)) - growK) * 0.08; }, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
     on: () => ready && want,
     show(v, mode) { want = !!v; if (ready) { const pl = mode === 'play'; panel.visible = pl; playing = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },

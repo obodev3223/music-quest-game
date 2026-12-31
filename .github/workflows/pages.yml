@@ -1,7 +1,7 @@
 name: Desplegar en GitHub Pages
 on:
   push:
-    branches: [main, claude/project-thread-89xz46]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,8 +33,7 @@ jobs:
       - name: Preparar sitio (solo archivos del juego)
         run: |
           mkdir _site
-          cp index.html audio-test.html manifest.webmanifest *.js _site/
-          cp -r demos _site/demos
+          cp index.html manifest.webmanifest *.js _site/
           cp -r songs _site/songs   # canciones (notas y acordes en json; sin audio)
           cp -r admin _site/admin   # panel de profesor (sin claves ni PDFs: la clave se escribe en el dispositivo)
           cp -r lib fonts _site/ 2>/dev/null || true

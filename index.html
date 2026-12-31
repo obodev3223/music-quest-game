@@ -27,18 +27,7 @@
 </style>
 </head>
 <body>
-<div id="who" style="display:none;position:fixed;top:12.5vh;left:0;right:0;text-align:center;z-index:2">
-  <input id="whoIn" list="students" placeholder="Tu nombre" maxlength="20" autocomplete="off"
-    style="font-size:22px;padding:8px 14px;border-radius:10px;border:2px solid #c9a552;background:#101e2a;color:#fff;text-align:center">
-  <datalist id="students"></datalist>
-</div>
 <input id="newName" maxlength="20" placeholder="Tu nombre" autocomplete="off" style="display:none;position:fixed;z-index:2;border-radius:14px;border:3px solid #ffb300;background:#fffdf5;color:#222;text-align:center;box-sizing:border-box">
-<input id="cfgName" maxlength="40" autocomplete="off" style="display:none;position:fixed;z-index:2;font-size:20px;padding:0 12px;border-radius:10px;border:2px solid #c9a552;background:#101e2a;color:#fff;box-sizing:border-box">
-<div id="io" style="display:none;position:fixed;inset:10vh 10vw;z-index:3;background:#1b1530;border:2px solid #7c4dff;border-radius:14px;padding:14px;color:#fff;text-align:center">
-  <div style="margin-bottom:8px">Copia este texto para guardar tus niveles, o pega aquí niveles de otro dispositivo y pulsa «Cargar».</div>
-  <textarea id="ioText" style="width:100%;height:calc(100% - 100px);background:#0f0b1f;color:#cfc8ff;font-family:monospace;font-size:14px;border-radius:8px;box-sizing:border-box"></textarea>
-  <div style="margin-top:10px"><button id="ioLoad" style="font-size:18px;padding:8px 20px;margin:0 6px">Cargar</button><button id="ioClose" style="font-size:18px;padding:8px 20px;margin:0 6px">Cerrar</button></div>
-</div>
 <div id="rot"><div>📱</div>Gira el móvil en horizontal<br>para jugar</div>
 <canvas id="c" width="1280" height="720"></canvas>
 <script>
@@ -49,7 +38,7 @@
 // Carga los scripts con un parámetro cambiante para que el navegador no use versiones antiguas en caché.
 (function () {
   var q = '?t=' + Date.now();
-  ['version.js','pitch.js','audio.js','harmony.js','sfx.js','visualizer.js','fx.js','lib/pixi.min.js','sprites.js','pixistage.js','messages.js','three.min.js','render3d.js','levels.js','songs.js','config.js','achievements.js','profile.js','islamap.js','menu.js','mictest.js','tutorial.js','intro.js','game.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
+  ['storage.js','version.js','pitch.js','audio.js','harmony.js','sfx.js','visualizer.js','fx.js','lib/pixi.min.js','sprites.js','pixistage.js','messages.js','levels.js','songs.js','achievements.js','profile.js','islamap.js','menu.js','mictest.js','tutorial.js','intro.js','game.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
 })();
 </script>
 <script>

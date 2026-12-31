@@ -7,7 +7,7 @@ const Harm = (function () {
   const NAMES = ['Do', 'Do#', 'Re', 'Mib', 'Mi', 'Fa', 'Fa#', 'Sol', 'Lab', 'La', 'Sib', 'Si'];
   const PROG = [[0, 0], [9, 1], [5, 0], [7, 0]];   // sin notas conocidas: Do - Lam - Fa - Sol (como antes)
   const DIATONIC = { '0,0': 0.6, '2,1': 0.5, '4,1': 0.45, '5,0': 0.6, '7,0': 0.6, '9,1': 0.6 };   // acordes de Do mayor (tónica, subdominante, dominante y relativo menor un poco más)
-  let on = (function () { try { return localStorage.getItem('hungry_oboe_harm') !== '0'; } catch (e) { return true; } })();
+  let on = (function () { try { return localStorage.getItem('music_quest_harm') !== '0'; } catch (e) { return true; } })();
   let planned = [], cache = {}, prev = null, explicit = null;   // explicit: acordes fijados por la canción [[pulso, fundamental, menor]]
   const pc = m => ((m % 12) + 12) % 12;
   // Ventana de 12 semitonos (Sol2 98 Hz … Fa#3 185 Hz): cada nota del acorde cae una sola vez y siempre por debajo de 190 Hz
@@ -47,7 +47,7 @@ const Harm = (function () {
   }
   return {
     get on() { return on; },
-    set(v) { on = v; try { localStorage.setItem('hungry_oboe_harm', v ? '1' : '0'); } catch (e) {} },
+    set(v) { on = v; try { localStorage.setItem('music_quest_harm', v ? '1' : '0'); } catch (e) {} },
     reset() { planned = []; cache = {}; prev = null; explicit = null; },
     // Acordes de la canción (p. ej. sacados de su audio): [[pulso, 'G#m'], ...] (se aceptan 7, maj7 y m7, que se tocan como tríada). Sustituyen a la elección automática.
     plan(list) { const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; explicit = list.map(([b, n]) => { const m = /^([A-G])([#b]?)(m?)(?:maj7|m7|7)?$/.exec(n); return [b, (PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, m[3] ? 1 : 0]; }).sort((a, b) => a[0] - b[0]); },
@@ -56,6 +56,5 @@ const Harm = (function () {
     // frecuencia de la fundamental para el bajo en el pulso i (null = armonía desactivada)
     root(i) { if (!on) return null; return freq(toWin(chordAt(i)[0])); },
     pad, chordAt, name(i) { const c = chordAt(i); return NAMES[c[0]] + (c[1] ? 'm' : ''); },
-    _freq: freq, _toWin: toWin,
   };
 })();
