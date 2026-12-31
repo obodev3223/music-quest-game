@@ -132,17 +132,17 @@ function setPause(v) {
   v = !!v && state === 'play'; if (v === paused) return; paused = v;
   if (typeof actx !== 'undefined' && actx) { if (v) actx.suspend(); else actx.resume(); }
 }
-const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#349682' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
+const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#349682' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#9a7a2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3d3478' }]
   .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 300 + i * 80, w: 320, h: 66 }))
   .concat(L && L.song && L.hasAudio ? [{ t: '', fn: () => Songs.toggleMode(), col: 'transparent', x: W / 2 - 160, y: 534, w: 320, h: 40 }] : [])
-  .concat(L && L.song && !Songs.original(L) ? [{ t: '− 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) - 5), col: '#3a4a56', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+ 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) + 5), col: '#3a4a56', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : [])
-  .concat(L && L.song && Songs.original(L) ? [{ t: '◀ −0,05 s', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) - 0.05), col: '#3a4a56', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+0,05 s ▶', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) + 0.05), col: '#3a4a56', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : []);
+  .concat(L && L.song && !Songs.original(L) ? [{ t: '− 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) - 5), col: '#3d3478', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+ 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) + 5), col: '#3d3478', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : [])
+  .concat(L && L.song && Songs.original(L) ? [{ t: '◀ −0,05 s', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) - 0.05), col: '#3d3478', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+0,05 s ▶', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) + 0.05), col: '#3d3478', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : []);
 function drawPause() {
   g.fillStyle = 'rgba(6,14,24,.72)'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4efe0'; g.textAlign = 'center';
   g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('Pausa', W / 2, 250);
   for (const b of pauseBtns()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
   g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 705);
-  if (L && L.song && L.hasAudio) { const b = { t: '🎵 Música: ' + (Songs.original(L) ? 'audio original' : 'la del juego'), fn: () => Songs.toggleMode(), col: '#3a4a56', x: W / 2 - 160, y: 534, w: 320, h: 40 }; g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(b.t, W / 2, b.y + 28); g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; }
+  if (L && L.song && L.hasAudio) { const b = { t: '🎵 Música: ' + (Songs.original(L) ? 'audio original' : 'la del juego'), fn: () => Songs.toggleMode(), col: '#3d3478', x: W / 2 - 160, y: 534, w: 320, h: 40 }; g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(b.t, W / 2, b.y + 28); g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; }
   if (L && L.song && !Songs.original(L)) { g.fillText('Tempo: ' + Songs.tempo(L) + ' % (' + Math.round(LEVELS[levelIdx].bpm * Songs.tempo(L) / 100) + ' pulsos/min) · notas y base a la vez', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarlo', W / 2, 678); }
   if (L && L.song && Songs.original(L)) { g.fillText('Sincronía del audio: ' + (Songs.adj(L.songId) >= 0 ? '+' : '') + Songs.adj(L.songId).toFixed(2).replace('.', ',') + ' s (+ = la música suena más tarde)', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarla', W / 2, 678); }
 }
@@ -463,13 +463,13 @@ function draw() {
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#e8d9b0'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
   Viz.strip(150, 64, STAFF_X1 - STAFF_X0 - 20, 66, L.tol);
   if (state === 'lose') {
-    g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.fillStyle = 'rgba(14,10,38,.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = 'bold 60px Nunito, system-ui, sans-serif'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);
     g.font = '34px Nunito, system-ui, sans-serif'; g.fillText('💔 Puntos: ' + score, W / 2, 350);
     drawEndButtons();
   }
   if (state === 'win') {
-    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.fillStyle = 'rgba(14,10,38,.74)'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffe9b8'; g.textAlign = 'center';
     g.font = 'bold 72px Nunito, system-ui, sans-serif'; g.fillText('¡Nivel completado!', W / 2, 240);
     const stars = starsFor(misses); g.font = '80px Nunito, system-ui, sans-serif'; g.fillText('⭐'.repeat(stars) + '☆'.repeat(3 - stars), W / 2, 340);
     g.font = '30px Nunito, system-ui, sans-serif'; g.fillText('Puntos: ' + score + ' · Récord: ' + Math.max(score, winBest) + (score > winBest ? '  🎉 ¡Nuevo récord!' : '') + ' · Vidas perdidas: ' + misses, W / 2, 410);
@@ -487,9 +487,9 @@ let winBest = 0;
 function endButtons() {
   const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 280, gap = 24;
   const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx, diff), col: '#349682' }];
-  if (state === 'win' && diff < 3) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#8a6d2f' });
-  if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f7f88' });
-  list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3a4a56' });
+  if (state === 'win' && diff < 3) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#9a7a2f' });
+  if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f9a92' });
+  list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3d3478' });
   const x0 = (W - (list.length * w + (list.length - 1) * gap)) / 2;
   return list.map((b, i) => Object.assign(b, { x: x0 + i * (w + gap), y, w, h }));
 }
