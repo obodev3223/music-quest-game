@@ -265,5 +265,5 @@ $('bSet').onclick = () => { $('tok').value = cfg.tok; $('repo').value = cfg.repo
 $('bSave').onclick = () => { cfg.tok = $('tok').value.trim(); cfg.repo = $('repo').value.trim(); cfg.branch = $('branch').value.trim() || 'main'; LS.mq_adm_tok = cfg.tok; LS.mq_adm_repo = cfg.repo; LS.mq_adm_branch = cfg.branch; $('bQr').hidden = !cfg.tok; load(); };
 $('bForget').onclick = () => { $('bQr').hidden = true; $('qr').hidden = true; delete LS.mq_adm_tok; cfg.tok = ''; $('tok').value = ''; $('list').hidden = true; msg('Clave olvidada en este dispositivo.'); };
 window.addEventListener('beforeunload', e => { if (changed()) { e.preventDefault(); e.returnValue = ''; } });
-fromHash(); $('bQr').hidden = !cfg.tok; load();
+fromHash(); $('tok').value = cfg.tok; $('repo').value = cfg.repo; $('branch').value = cfg.branch; $('bQr').hidden = !cfg.tok; load();
 </script></body></html>
