@@ -16,6 +16,11 @@ td.a{white-space:nowrap}input[type=number]{width:64px}.muted{color:#8fa3b3;font-
 textarea{width:100%;font-family:ui-monospace,monospace;min-height:150px}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:260px}
 #msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;max-width:90%;display:none}
 iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin-top:8px}.dirty{color:#ffd37a}
+#pal{position:fixed;right:16px;top:140px;width:244px;background:#e9edf0;color:#222;border-radius:12px;box-shadow:0 6px 24px #000a;z-index:20;user-select:none}
+#palH{cursor:move;padding:6px 8px 6px 12px;background:#cfd6dc;border-radius:12px 12px 0 0;font-weight:600;display:flex;justify-content:space-between;align-items:center;touch-action:none}
+#palH button{padding:0 8px;height:26px}#palG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+#palG button{height:48px;font-size:22px;background:#6b6ff0;color:#fff;border:1px solid #6b6ff0;padding:0;display:flex;align-items:center;justify-content:center}
+#palG button.g,#palH button.g{background:#fff;color:#222;border-color:#b8c1c9}#palG button:disabled{opacity:.35}#palF{font-size:11px;color:#667;text-align:center;padding:0 0 6px}
 </style></head><body>
 <header><h1>🎼 Music Quest · Canciones <small id="pver" class="muted"></small> <span id="dirty" class="dirty"></span></h1>
 <button class="g" id="bQr" hidden>📱 Conectar otro dispositivo</button><button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
@@ -45,21 +50,13 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <div class="row"><div><label>Nombre</label><input id="eName" style="width:100%"></div><div><label>Pulsos por minuto</label><input id="eBpm" type="number" step="0.01"></div><div><label>Segundo del audio donde cae el pulso 0</label><input id="eAs" type="number" step="0.01"></div></div>
  <div class="row"><div><label>Armadura</label><select id="eKey"></select></div><div><label>Compás</label><select id="eBeats"><option value="4">4 pulsos (4/4)</option><option value="3">3 pulsos (3/4)</option><option value="2">2 pulsos (2/4)</option><option value="6">6 pulsos (6/4)</option></select></div>
  <div style="flex:3"><label>Enlace al MP3 original en Drive (privado: solo se guarda en este dispositivo, nunca se publica)</label><input id="eDrive" style="width:100%" placeholder="https://drive.google.com/…"> </div><div style="flex:0"><label>&nbsp;</label><button class="g" id="eDriveGo">Abrir MP3</button></div></div>
- <div id="tools" style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-  <span class="muted">Figura:</span><span id="durBtns"></span>
-  <button class="g" id="tDot" title="Puntillo">• Puntillo</button>
-  <span class="muted">Alteración:</span><button class="g" id="tSh">♯</button><button class="g" id="tFl">♭</button>
-<button class="g" id="tNat" title="Becuadro">♮</button>
-  <button class="g" id="tUp" title="Subir la nota seleccionada (↑)">▲</button><button class="g" id="tDown" title="Bajar (↓)">▼</button><button class="r" id="tDel" title="Borrar la nota seleccionada (Supr)">🗑 Nota</button>
-  <button class="pub" id="tPlay">▶ Escuchar</button>
- </div>
  <div style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-  <button class="g" id="uUndo">↶ Deshacer</button><button class="g" id="uRedo">↷ Rehacer</button>
+  <button class="g" id="bPal">🎹 Paleta</button>
   <span class="muted">Transportar <b id="trTarget">toda la canción</b>:</span>
   <button class="g" data-tr="-12">↓ 8ª</button><button class="g" data-tr="-1">↓ ½ tono</button><button class="g" data-tr="1">↑ ½ tono</button><button class="g" data-tr="12">↑ 8ª</button>
   <span class="muted">Compás resaltado:</span><button class="g" id="bIns">＋ Insertar compás</button><button class="g" id="bDelBar">− Quitar compás</button>
  </div>
- <div id="staffWrap" style="position:relative;background:#fffdf6;border-radius:8px;overflow:auto"><svg id="staff" style="width:100%;display:block;touch-action:manipulation"></svg><input id="chIn" style="position:absolute;display:none;width:90px;color:#000;background:#fff" list="chList"><datalist id="chList"></datalist></div>
+ <div id="staffWrap" style="position:relative;background:#fffdf6;border-radius:8px;overflow:auto"><svg id="staff" style="width:100%;display:block;touch-action:pan-y"></svg><input id="chIn" style="position:absolute;display:none;width:90px;color:#000;background:#fff" list="chList"><datalist id="chList"></datalist></div>
  <p class="muted">Clic en el pentagrama: pone una nota (con la figura elegida) o selecciona la que ya está. Clic en la zona de arriba de un pulso: pone o cambia el acorde (vacío = borrar). Pulso 0 = primer clic de la cuenta atrás: el primer compás con música es el 1.</p>
  <details><summary class="muted">Edición avanzada en texto</summary>
  <div class="row"><div><label>Notas (una por línea: nota pulso duración, p. ej. «Si4 4 4»)</label><textarea id="eNotes"></textarea></div>
@@ -67,11 +64,19 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <p><button id="eOk">Aplicar</button> <button class="g" id="eCancel">Cancelar</button> <span id="eErr" class="warn"></span></p>
  <div id="pdfBox" hidden><b>PDF de apoyo</b> <a id="pdfLink" target="_blank" style="color:#7fc4ff">abrir en otra pestaña</a><iframe id="pdfFrame"></iframe></div>
 </div>
-</main><div id="msg"></div>
+</main>
+<div id="pal" hidden><div id="palH"><span>Paleta de notación</span><button class="g" id="palX" title="Cerrar paleta">✕</button></div>
+ <div id="palG">
+  <button class="g" id="tDel" title="Borrar la nota seleccionada (Supr)">⌫</button><button class="g" id="uUndo" title="Deshacer (Ctrl+Z)">↶</button><button class="g" id="uRedo" title="Rehacer (Ctrl+Y)">↷</button><button class="g" id="tPlay" title="Escuchar las notas">▶</button>
+  <button class="g" id="tNat" title="Becuadro">♮</button><button class="g" id="tSh" title="Sostenido">♯</button><button class="g" id="tFl" title="Bemol">♭</button><button class="g" id="tDot" title="Puntillo">•</button>
+  <span id="durBtns" style="display:contents"></span>
+  <button class="g" id="tUp" title="Subir la nota (↑)">▲</button><button class="g" id="tDown" title="Bajar la nota (↓)">▼</button>
+ </div><div id="palF">Arrastra la barra para moverla</div></div>
+<div id="msg"></div>
 <script src="qrcode.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.6.0';
+const PANEL_VERSION = '0.7.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -136,7 +141,7 @@ async function openEd(file, pdfOnly) {
   editing = file; const j = songs[file];
   $('edTitle').textContent = 'Editar: ' + j.name; $('eName').value = j.name; $('eBpm').value = j.bpm; $('eAs').value = j.audioStart || 0;
   work = { notes: j.notes.map(n => n.slice()), chords: (j.chords || []).map(c => c.slice()) }; sel = -1; curP = null; acc = null; $('eKey').value = KEYS[j.key] ? j.key : 'C'; $('eBeats').value = j.beats || 4; hist = [JSON.stringify([work, $('eKey').value])]; hp = 0; $('eDrive').value = LS['mq_adm_drive_' + file] || ''; $('eErr').textContent = ''; syncText(); drawStaff();
-  $('ed').hidden = false; const box = $('pdfBox'), fr = $('pdfFrame');
+  $('ed').hidden = false; $('pal').hidden = false; refreshTools(); const box = $('pdfBox'), fr = $('pdfFrame');
   if (pdfSet.has(file)) { const blob = await ptx('readonly', s => s.get(file)); const u = URL.createObjectURL(blob); fr.src = u; $('pdfLink').href = u; box.hidden = false; } else { fr.removeAttribute('src'); box.hidden = true; }
   $('ed').scrollIntoView({ behavior: 'smooth' });
 }
@@ -227,9 +232,15 @@ function drawStaff() {
   $('chList').innerHTML = ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim', 'C7', 'G7', 'D7', 'A7', 'E7', 'B', 'F#m', 'G#m', 'Bm', 'D', 'E', 'A', 'Bb', 'Eb', 'Ab'].map(chordEs).map(c => '<option value="' + c + '">').join('');
   refreshTools();
 }
+function durIcon(b) { const v = document.createElementNS(NS, 'svg'); v.setAttribute('viewBox', '0 0 30 36'); v.setAttribute('width', '24'); v.setAttribute('height', '30'); const c = 'currentColor';
+  el('ellipse', { cx: b === 4 ? 15 : 12, cy: b === 4 ? 18 : 28, rx: b === 4 ? 9 : 6.5, ry: b === 4 ? 6 : 4.6, transform: b === 4 ? '' : 'rotate(-20 12 28)', fill: b >= 2 ? 'none' : c, stroke: c, 'stroke-width': 1.8 }, null, v);
+  if (b < 4) el('line', { x1: 18, x2: 18, y1: 27, y2: 4, stroke: c, 'stroke-width': 1.8 }, null, v);
+  for (let i = 0; i < (b === 0.5 ? 1 : b === 0.25 ? 2 : 0); i++) el('path', { d: 'M18 ' + (4 + i * 6) + ' q9 6 6 16', fill: 'none', stroke: c, 'stroke-width': 1.8 }, null, v); return v; }
+const DUR_TITLE = { 4: 'Redonda', 2: 'Blanca', 1: 'Negra', 0.5: 'Corchea', 0.25: 'Semicorchea' };
 function refreshTools() {
-  const box = $('durBtns'); box.textContent = '';
-  DURS.forEach(([d, t]) => { const b = document.createElement('button'); b.className = (figure(sel >= 0 ? work.notes[sel][2] : dur * (dot ? 1.5 : 1)).b === d) ? '' : 'g'; b.textContent = t; b.onclick = () => { dur = d; if (sel >= 0) work.notes[sel][2] = d * (dot ? 1.5 : 1); changed2(); }; box.appendChild(b); });
+  const box = $('durBtns');
+  if (!box.children.length) DURS.forEach(([d]) => { const b = document.createElement('button'); b.dataset.d = d; b.title = DUR_TITLE[d]; b.appendChild(durIcon(d)); b.onclick = () => { dur = d; if (sel >= 0) work.notes[sel][2] = d * (dot ? 1.5 : 1); changed2(); }; box.appendChild(b); });
+  const curB = figure(sel >= 0 ? work.notes[sel][2] : dur * (dot ? 1.5 : 1)).b; [...box.children].forEach(b => b.className = +b.dataset.d === curB ? '' : 'g');
   const cur = sel >= 0 ? pn(work.notes[sel][0]).a : acc, nat = sel >= 0 ? (pn(work.notes[sel][0]).a === '' && keyAcc(pn(work.notes[sel][0]).l) !== '') : acc === 'n', curDot = sel >= 0 ? figure(work.notes[sel][2]).dot : dot;
   $('tNat').className = nat ? '' : 'g'; $('trTarget').textContent = sel >= 0 ? 'la nota seleccionada' : 'toda la canción'; $('tDot').className = curDot ? '' : 'g'; $('tSh').className = cur === '#' ? '' : 'g'; $('tFl').className = cur === 'b' ? '' : 'g';
   $('tUp').disabled = $('tDown').disabled = $('tDel').disabled = sel < 0;
@@ -242,7 +253,7 @@ function movePitch(d) { if (sel < 0) return; const q = pn(work.notes[sel][0]); w
 $('tUp').onclick = () => movePitch(1); $('tDown').onclick = () => movePitch(-1);
 $('tDel').onclick = () => { if (sel >= 0) { work.notes.splice(sel, 1); sel = -1; changed2(); } };
 document.addEventListener('keydown', e => { if (!$('ed').hidden && (e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === 'z') { goHist(-1); e.preventDefault(); } else if (e.key === 'y') { goHist(1); e.preventDefault(); } } if ($('ed').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowUp') { movePitch(1); e.preventDefault(); } else if (e.key === 'ArrowDown') { movePitch(-1); e.preventDefault(); } else if (e.key === 'Delete' || e.key === 'Backspace') $('tDel').click(); });
-$('staff').addEventListener('click', ev => {
+$('staff').addEventListener('click', ev => { if (noClick) return;
   const svg = $('staff'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = pt.matrixTransform(svg.getScreenCTM().inverse()), L = layout();
   const s = Math.floor(m.y / SYSH); if (s < 0 || s >= L.sys) return; const by = botY(s), xx = m.x - LM;
   if (xx < -10 || xx > BPL * BW(L) + 10) return;
@@ -265,6 +276,30 @@ function commitChord() { const i = $('chIn'); if (i.style.display === 'none') re
   work.chords.sort((a, b) => a[0] - b[0]); changed2(); }
 $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter') commitChord(); else if (e.key === 'Escape') $('chIn').style.display = 'none'; });
 $('chIn').addEventListener('change', commitChord); $('chIn').addEventListener('blur', () => setTimeout(commitChord, 120));
+// paleta flotante (arrastrable)
+{ const pal = $('pal'), h = $('palH'); let dx = 0, dy = 0, drag = false;
+  try { const q = JSON.parse(LS.mq_adm_pal || 'null'); if (q) { pal.style.left = Math.min(q.x, innerWidth - 60) + 'px'; pal.style.top = Math.max(0, Math.min(q.y, innerHeight - 60)) + 'px'; pal.style.right = 'auto'; } } catch (e) {}
+  h.addEventListener('pointerdown', e => { if (e.target.id === 'palX') return; drag = true; const r = pal.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; h.setPointerCapture(e.pointerId); });
+  h.addEventListener('pointermove', e => { if (!drag) return; pal.style.right = 'auto'; pal.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - dx)) + 'px'; pal.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - dy)) + 'px'; });
+  h.addEventListener('pointerup', () => { if (!drag) return; drag = false; const r = pal.getBoundingClientRect(); LS.mq_adm_pal = JSON.stringify({ x: r.left, y: r.top }); });
+  $('palX').onclick = () => { pal.hidden = true; }; $('bPal').onclick = () => { pal.hidden = false; }; }
+// arrastrar acordes (a cualquier pulso) y notas (pulso y altura)
+let dragSt = null, noClick = false;
+function locate(ev) { const svg = $('staff'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = pt.matrixTransform(svg.getScreenCTM().inverse()), L = layout(), s = Math.max(0, Math.min(L.sys - 1, Math.floor(m.y / SYSH))), by = botY(s), xx = m.x - LM, sb = Math.max(0, Math.min(BPL - 1, Math.floor(xx / BW(L)))), raw = L.first + (s * BPL + sb) * L.B + (xx - sb * BW(L) - PAD) / PW - 0.2; return { m, L, s, by, raw }; }
+$('staff').addEventListener('pointerdown', ev => {
+  const t = ev.target.closest ? ev.target.closest('[data-ch]') : null;
+  if (t) { dragSt = { kind: 'c', i: +t.getAttribute('data-ch'), x: ev.clientX, y: ev.clientY, moved: false }; return; }
+  const q = locate(ev), L = q.L; let hit = -1, best = 16; work.notes.forEach((n, i) => { const P = pos(L, n[1]); if (P.s !== q.s) return; const dx = Math.abs(noteX(L, n) - q.m.x), dy = Math.abs(q.by - (pn(n[0]).step - BASE) * 5 - q.m.y); if (dx < 14 && dy < 11 && dx + dy < best) { best = dx + dy; hit = i; } });
+  if (hit >= 0 && ev.pointerType !== 'touch') dragSt = { kind: 'n', i: hit, x: ev.clientX, y: ev.clientY, moved: false }; });
+document.addEventListener('pointermove', ev => { if (!dragSt) return; if (!dragSt.moved && Math.hypot(ev.clientX - dragSt.x, ev.clientY - dragSt.y) < 6) return; dragSt.moved = true; const q = locate(ev);
+  if (dragSt.kind === 'c') { const c = work.chords[dragSt.i]; if (!c) return; c[0] = Math.max(0, Math.round(q.raw)); }
+  else { const n = work.notes[dragSt.i]; if (!n) return; sel = dragSt.i; const snap = Math.max(0.25, Math.min(1, figure(n[2]).b)); n[1] = Math.max(0, Math.round(q.raw / snap) * snap); const st = Math.max(STEP_MIN, Math.min(STEP_MAX, BASE + Math.round((q.by - q.m.y) / 5))); n[0] = nameOf(st, accFor(st)); }
+  drawStaff(); });
+document.addEventListener('pointerup', () => { if (!dragSt) return; const d = dragSt; dragSt = null; if (!d.moved) return; noClick = true; setTimeout(() => noClick = false, 50);
+  if (d.kind === 'c') { const c = work.chords[d.i]; work.chords = work.chords.filter((x, k) => k === d.i || Math.abs(x[0] - c[0]) > 0.01); work.chords.sort((a, b) => a[0] - b[0]); }
+  else { const n = work.notes[d.i]; work.notes = work.notes.filter((x, k) => k === d.i || Math.abs(x[1] - n[1]) > 0.01); work.notes.sort((a, b) => a[1] - b[1]); sel = work.notes.indexOf(n); }
+  changed2(); });
+document.addEventListener('pointercancel', () => { dragSt = null; });
 // transportar y compases
 function tChord(c, d, fl) { const m = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(c); if (!m) return c; const t = r => { const pc = (SEMI[r[0]] + (r[1] === '#' ? 1 : r[1] === 'b' ? -1 : 0) + d + 120) % 12; return (fl ? NAMES_F : NAMES_S)[pc]; }; return t(m[1]) + m[2] + (m[3] ? '/' + t(m[3]) : ''); }
 document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
@@ -280,12 +315,12 @@ $('bIns').onclick = () => { const bs = curBarStart(); if (bs === null) { msg('Ha
 $('bDelBar').onclick = () => { const bs = curBarStart(); if (bs === null) { msg('Haz clic en la partitura para elegir el compás.'); return; } const B = beatsN(); work.notes = work.notes.filter(n => n[1] < bs || n[1] >= bs + B); work.chords = work.chords.filter(c => c[0] < bs || c[0] >= bs + B); work.notes.forEach(n => { if (n[1] >= bs + B) n[1] -= B; }); work.chords.forEach(c => { if (c[0] >= bs + B) c[0] -= B; }); sel = -1; changed2(); };
 // escuchar (solo notas)
 let actx = null, stopT = null;
-$('tPlay').onclick = () => { if (actx) { actx.close(); actx = null; clearTimeout(stopT); $('tPlay').textContent = '▶ Escuchar'; return; }
+$('tPlay').onclick = () => { if (actx) { actx.close(); actx = null; clearTimeout(stopT); $('tPlay').textContent = '▶'; return; }
   actx = new (window.AudioContext || window.webkitAudioContext)(); const bl = 60 / (+$('eBpm').value || 80), t0 = actx.currentTime + 0.1; let end = 0;
   for (const n of work.notes) { const o = actx.createOscillator(), g = actx.createGain(), t = t0 + n[1] * bl, d = n[2] * bl * 0.95; o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (midiOf(n[0]) - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.25, t + 0.03); g.gain.setValueAtTime(0.25, t + d - 0.05); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.05); end = Math.max(end, t + d); }
-  $('tPlay').textContent = '■ Parar'; stopT = setTimeout(() => { if (actx) { actx.close(); actx = null; } $('tPlay').textContent = '▶ Escuchar'; }, (end - actx.currentTime + 0.3) * 1000); };
+  $('tPlay').textContent = '■'; stopT = setTimeout(() => { if (actx) { actx.close(); actx = null; } $('tPlay').textContent = '▶'; }, (end - actx.currentTime + 0.3) * 1000); };
 $('eDriveGo').onclick = () => { const u = $('eDrive').value.trim(); if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); else msg('Pega primero un enlace https de Drive.'); };
-$('eCancel').onclick = () => { $('ed').hidden = true; editing = null; };
+$('eCancel').onclick = () => { $('ed').hidden = true; $('pal').hidden = true; editing = null; };
 $('eOk').onclick = () => {
   const j = Object.assign({}, songs[editing], { name: $('eName').value.trim(), bpm: +$('eBpm').value, audioStart: +$('eAs').value || 0, notes: work.notes.map(n => n.slice()) });
   if (keyName() !== 'C') j.key = keyName(); else delete j.key;
@@ -293,7 +328,7 @@ $('eOk').onclick = () => {
   const ch = work.chords.slice().sort((x, y) => x[0] - y[0]); if (ch.length) j.chords = ch; else delete j.chords;
   const err = validSong(j); if (err) { $('eErr').textContent = err; return; }
   const d = $('eDrive').value.trim(); if (d) LS['mq_adm_drive_' + editing] = d; else delete LS['mq_adm_drive_' + editing];
-  songs[editing] = j; $('ed').hidden = true; editing = null; render();
+  songs[editing] = j; $('ed').hidden = true; $('pal').hidden = true; editing = null; render();
 };
 // ---- añadir / nueva ----
 function addSong(j) {
