@@ -27,8 +27,10 @@ function loadLevels() {
   try { const a = JSON.parse(localStorage.getItem(LEVELS_KEY)); if (validLevels(a)) return migrateLevels(a); } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_LEVELS));
 }
-function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LEVELS)); } catch (e) {} }
+function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LEVELS.filter(l => !l.song))); } catch (e) {} }
 let LEVELS = loadLevels();
+// Canciones importadas (songs.js): se añaden al final al arrancar y nunca se guardan con los niveles.
+const isSong = l => !!(l && l.song);
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
 // clouds = nubes que tapan la derecha del pentagrama (en el nivel: las de la base; en una dificultad: nubes extra)
@@ -41,7 +43,8 @@ const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundo
 function levelFor(l, d) {
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.rhythm) r.bpm = Math.round(l.bpm * f);
+  if (l.song) { /* el tempo lo marca el audio */ }
+  else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
 }

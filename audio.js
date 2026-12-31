@@ -81,7 +81,7 @@ function playBase(style, n, time, spb, i) {
   }
 }
 function playBeat(i, time) {
-  if (mixMode === 'off') return;
+  if (songMode || mixMode === 'off') return;   // canción del libro: el propio audio trae la cuenta atrás y el acompañamiento
   const beat = i % 4, spb = 60 / clockBpm;
   if (i < clockLead || mixMode === 'metro') { if (mixMode === 'metro' || clockLead) click(time, beat === 0); return; }   // cuenta atrás siempre con clics
   playBase(baseStyle, i - clockLead, time, spb, i);
@@ -93,7 +93,15 @@ function startClock(bpm, plain) {
     while (clockT0 + clockBeat * 60 / clockBpm < actx.currentTime + 0.15) { playBeat(clockBeat, clockT0 + clockBeat * 60 / clockBpm); clockBeat++; }
   }, 25);
 }
-function stopClock() { if (clockTimer) clearInterval(clockTimer); clockTimer = null; }
+function stopClock() { if (clockTimer) clearInterval(clockTimer); clockTimer = null; stopSong(); }
+// Canción importada (audio del libro): suena desde el pulso 0 del reloj; fileOff = segundo del archivo que cae en el pulso 0
+let songMode = false, songSrc = null;
+function startSong(buf, fileOff) {
+  songMode = true; const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+  if (fileOff >= 0) src.start(clockT0, Math.min(fileOff, buf.duration)); else src.start(clockT0 - fileOff);
+  songSrc = src;
+}
+function stopSong() { songMode = false; if (songSrc) { try { songSrc.stop(); } catch (e) {} songSrc = null; } }
 // Posición actual en pulsos (0 = primer pulso de la cuenta atrás)
 // Se resta la latencia de salida (lo que se ve va con lo que se OYE) más un ajuste fino del usuario (ms, opciones)
 let syncMs = (function () { try { return +localStorage.getItem('hungry_oboe_sync_ms') || 0; } catch (e) { return 0; } })();

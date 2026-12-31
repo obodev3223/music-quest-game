@@ -7,6 +7,8 @@ const NOTE_LABEL = n => parse(n).label + (SUP[n[n.length - 1]] || '');
 const cfgName = document.getElementById('cfgName'), io = document.getElementById('io'), ioText = document.getElementById('ioText');
 const rnd = (v, d) => Math.round(v * d) / d;
 
+const songFile = document.createElement('input'); songFile.type = 'file'; songFile.multiple = true; songFile.accept = '.json,audio/*,.mp3,.m4a,.wav,.ogg'; songFile.style.display = 'none'; document.body.appendChild(songFile);
+songFile.onchange = () => { Songs.importFiles(songFile.files).then(n => { cfgMsg = 'Canción importada (' + n + '). Está al final de la lista de niveles; solo se guarda en este dispositivo.'; cfgGo(LEVELS.length - 1); }).catch(e => { cfgMsg = e.message || 'No se pudo importar.'; }); songFile.value = ''; };
 function openConfig() { cfgIdx = Math.min(cfgIdx, LEVELS.length - 1); state = 'config'; who.style.display = 'none'; cfgName.style.display = 'block'; cfgName.value = LEVELS[cfgIdx].name; cfgMsg = ''; }
 function closeConfig() { cfgName.style.display = 'none'; io.style.display = 'none'; saveLevels(); toMenu(); }
 cfgName.addEventListener('input', () => { LEVELS[cfgIdx].name = cfgName.value; saveLevels(); });
@@ -61,6 +63,7 @@ function drawConfig() {
   g.fillStyle = 'rgba(10,22,34,.8)'; g.beginPath(); g.roundRect(10, 8, W - 20, H - 16, 20); g.fill();   // fondo oscuro para que se lea sobre el cielo
   g.fillStyle = '#fff'; g.font = 'bold 38px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Configurar niveles', W / 2, 54);
   button(30, 18, 150, 46, '← Volver', closeConfig);
+  button(W - 520, 18, 240, 46, '🎼 Importar canción', () => songFile.click());
   button(W - 270, 18, 240, 46, 'Exportar / Importar', () => { ioText.value = JSON.stringify(LEVELS, null, 1); io.style.display = 'block'; cfgMsg = ''; });
   // Nivel: selector y acciones, nombre y modo
   button(C1, 78, 50, 46, '◀', () => cfgGo(cfgIdx - 1));
