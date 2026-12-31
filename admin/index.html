@@ -47,7 +47,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <b>Niveles</b> <span id="tot" class="muted"></span>
  <div id="tabs"></div>
  <div style="overflow-x:auto"><table id="lvT"><thead id="lvH"></thead><tbody id="lvs"></tbody></table></div>
- <p class="muted">Elige la canción de cada nivel y dificultad en su lista, o arrástrala desde la tabla de abajo. Una misma canción puede ir en varios huecos. En el juego, un nivel aparece cuando tiene canción en Base. Los niveles «provisionales» de la zona 1 son los antiguos del programa: desaparecen en cuanto pones una canción en su Base.</p>
+ <p class="muted">Elige la canción de cada nivel y dificultad en su lista, o arrástrala desde la tabla de abajo. Una misma canción puede ir en varios huecos. En el juego, un nivel aparece cuando tiene canción en Base; si falta la de Afianzar o Dominio, suena la de Base con más exigencia. Los niveles «provisionales» de la zona 1 son los antiguos del programa: desaparecen en cuanto pones una canción en su Base.</p>
 </div>
 <div class="card">
  <b>Canciones</b>
@@ -175,7 +175,7 @@ function renderLevels() {
         const used = [...new Set(songs[e.file].notes.map(x => x[0]))], out = used.filter(x => !ok.includes(x));
         if (e.hidden) note('warn', '⚠ Está oculta: no sale en el juego');
         if (out.length) note('warn', '⚠ Notas que aún no tocan: ' + out.map(noteEs).join(', '));
-        else if (/\d$/.test(nw) && !used.includes(nw)) note('muted', 'No usa la nota nueva (' + noteEs(nw) + ')');
+        else if (/\d$/.test(nw) && !used.includes(nw)) note(d === 1 ? 'warn' : 'muted', (d === 1 ? '⚠ La Base debería estrenar ' : 'No usa la nota nueva: ') + noteEs(nw));
       } else if (d === 1 && !prov && Z.diffs > 1 && [2, 3].some(q => songAt(zona + '.' + n + '.' + q))) note('warn', '⚠ Sin Base, este nivel no sale en el juego');
       td.ondragover = ev => { ev.preventDefault(); td.classList.add('drop'); }; td.ondragleave = () => td.classList.remove('drop');
       td.ondrop = ev => { ev.preventDefault(); td.classList.remove('drop'); const f = ev.dataTransfer.getData('text/plain'); if (songs[f]) setSlot(s, f); };

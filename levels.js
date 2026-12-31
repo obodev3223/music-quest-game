@@ -26,6 +26,8 @@ const diffsOf = l => ZONAS[l.zone] ? ZONAS[l.zone].diffs : 3;
 // hits = aciertos extra por nota · speed = % más de velocidad o tempo · tol = cents menos de margen (0 = igual que la base)
 const DIFF_NAMES = { 1: 'Base', 2: 'Afianzar', 3: 'Dominio' };
 const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0, clouds: 0 }, 3: { hits: 4, speed: 30, tol: 0, clouds: 0 } };
+// Dificultad sin canción propia: suena la de Base (mismo tempo, por el MP3) con menos margen de afinación y más parte de cada nota que hay que mantener
+const SONG_HARDER = { 2: l => ({ tol: Math.max(10, l.tol - 5), cover: Math.min(0.9, l.cover + 0.1) }), 3: l => ({ tol: Math.max(10, l.tol - 10), cover: Math.min(0.9, l.cover + 0.2) }) };
 const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
@@ -34,7 +36,7 @@ function levelFor(l, d) {
   if (l.song && d === 1) return Object.assign({}, l, { srcBpm: l.bpm, bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.song) { r.srcBpm = l.bpm; r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100; }
+  if (l.song) { r.srcBpm = l.bpm; r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100; Object.assign(r, SONG_HARDER[d](l)); }
   else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
