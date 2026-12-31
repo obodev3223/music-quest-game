@@ -41,8 +41,8 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <p><button id="bSave">Guardar y cargar</button> <button class="g" id="bForget">Olvidar clave de este dispositivo</button></p>
 </div>
 <div id="list" class="card" hidden>
- <table><thead><tr><th>Nivel</th><th>Canción</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
- <p class="muted">El orden de la lista es el orden de los niveles de canción en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
+ <table><thead><tr><th>Nivel de canción</th><th>Canción</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="muted">El orden de la lista es el orden de los niveles de canción en el juego (van después de los niveles normales): arrastra ⋮⋮, usa ▲▼ o escribe el número. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
  <p class="muted warn">Los PDF se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a asociarlos.</p>
 </div>
 <div id="ed" class="card" hidden>
@@ -76,7 +76,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <script src="qrcode.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.7.0';
+const PANEL_VERSION = '0.8.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -120,7 +120,15 @@ function render() {
     const j = songs[e.file], tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
     const pos = document.createElement('input'); pos.type = 'number'; pos.min = 1; pos.max = index.length; pos.value = i + 1;
     pos.onchange = () => { const k = Math.max(1, Math.min(index.length, +pos.value || 1)) - 1; index.splice(k, 0, index.splice(i, 1)[0]); render(); };
-    td().appendChild(pos);
+    const c0 = td(); c0.className = 'a';
+    const hd = document.createElement('span'); hd.textContent = '⋮⋮ '; hd.title = 'Arrastra para ordenar'; hd.style.cursor = 'grab'; c0.appendChild(hd); tr.draggable = true;
+    tr.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(i)); ev.dataTransfer.effectAllowed = 'move'; tr.style.opacity = 0.4; };
+    tr.ondragend = () => { tr.style.opacity = 1; tr.style.outline = ''; };
+    tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
+    tr.ondrop = ev => { ev.preventDefault(); const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f) && f !== i) { index.splice(i, 0, index.splice(f, 1)[0]); render(); } };
+    c0.appendChild(pos);
+    const mv = (d, t) => { const b = document.createElement('button'); b.className = 'g'; b.textContent = t; b.disabled = i + d < 0 || i + d >= index.length; b.onclick = () => { index.splice(i + d, 0, index.splice(i, 1)[0]); render(); }; c0.appendChild(b); };
+    mv(-1, '▲'); mv(1, '▼');
     const n = td(); n.textContent = j.name; n.style.fontWeight = 600;
     const c = td(); c.textContent = j.notes.length + ' notas · ' + ((j.chords || []).length ? j.chords.length + ' acordes' : 'sin acordes'); c.className = 'muted';
     const v = td(), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !e.hidden; cb.onchange = () => { if (cb.checked) delete e.hidden; else e.hidden = true; refresh(); }; v.appendChild(cb);
