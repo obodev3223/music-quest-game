@@ -20,8 +20,8 @@ const Tut = (function () {
     return currentPitch();
   }
   const cur = () => STEPS[step];
-  function begin(cb) {
-    onEnd = cb || null; state = 'tut'; go(0);
+  function begin(cb, first) {   // first: antes del primer nivel; si el micrófono ya funciona (escena de la primera nota), no se vuelve a probar
+    onEnd = cb || null; state = 'tut'; go(first && micOn ? 1 : 0);
   }
   function go(i) { step = i; st = 0; ok = 0; heard = 0; done = 0; wrong = 0; noteX = W + 30; lastBeat = -1; cheer = ''; hintShown = ''; }
   function finish() {

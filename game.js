@@ -260,6 +260,7 @@ function update(dt) {
   if (state === 'tut') { Tut.update(dt); return; }
   if (state === 'splash') { Splash.update(dt); return; }
   if (state === 'intro') { Intro.update(dt); return; }
+  if (state === 'first') { Primera.update(dt); return; }
   if (state !== 'play') return;
   cloudT += dt;
   if (L.rhythm) { updateRhythm(dt); return; }
@@ -411,7 +412,7 @@ function drawBins() {
 }
 function draw() {
   g.clearRect(0, 0, W, H);
-  if (TAPS[state]) { PX.show(false); ({ splash: Splash.draw, intro: Intro.draw, who: drawWho, create: drawCreate })[state](); drawVersion(); return; }   // tapa toda la pantalla: PixiJS descansa
+  if (TAPS[state]) { PX.show(false); ({ splash: Splash.draw, intro: Intro.draw, who: drawWho, create: drawCreate, first: Primera.draw })[state](); drawVersion(); return; }   // tapa toda la pantalla: PixiJS descansa
   PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
   PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
@@ -540,10 +541,10 @@ cv.addEventListener('pointerdown', async e => {
 });
 cv.addEventListener('pointermove', e => Menu.move(canvasPoint(e)));
 let tapFrom = '';
-const TAPS = { splash: p => Splash.tap(p), intro: p => Intro.tap(p), who: p => whoTap(p), create: p => createClick(p) };   // pantallas de inicio
+const TAPS = { splash: p => Splash.tap(p), intro: p => Intro.tap(p), who: p => whoTap(p), create: p => createClick(p), first: p => Primera.tap(p) };   // pantallas de inicio
 cv.addEventListener('pointerup', e => { const from = tapFrom; tapFrom = ''; if (from) { if (state === from) TAPS[from](canvasPoint(e)); return; } Menu.up(canvasPoint(e)); });
 cv.addEventListener('pointercancel', () => { tapFrom = ''; Menu.up({ x: -999, y: -999 }); });
-addEventListener('keydown', e => { if (state === 'splash') { Splash.key(e); return; } if (state === 'intro') { Intro.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
+addEventListener('keydown', e => { if (state === 'splash') { Splash.key(e); return; } if (state === 'intro') { Intro.key(e); return; } if (state === 'first') { Primera.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
 document.addEventListener('visibilitychange', () => { if (TAPS[state]) { Splash.hidden(document.hidden); return; } if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); }
