@@ -49,11 +49,32 @@ function finishCreate() {
   const d = db(); d.students[name] = { levels: {}, avatar: draft.avatar, instrument: 'oboe', created: Date.now(), lastPlayed: Date.now() }; d.last = name; saveDb(d);
   loadStudent(); sessionSecs = 0; refreshList(); state = 'menu';
 }
+const WZ = {};   // retratos del mago ya coloreados (uno por color)
+function hexRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function rgbHsl(r, g2, b) { r /= 255; g2 /= 255; b /= 255; const mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g2 - b) / d + 6) % 6 : mx === g2 ? (b - r) / d + 2 : (r - g2) / d + 4; h *= 60; } return [h, s, l]; }
+function hslRgb(h, s, l) { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2; const [r, g2, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [(r + m) * 255, (g2 + m) * 255, (b + m) * 255]; }
+function wizardImg(col) {   // sombrero y cinta del mago en el color del perfil (sin ctx.filter, para que funcione en iPad)
+  if (WZ[col]) return WZ[col];
+  if (!(typeof LOGO !== 'undefined' && LOGO.complete && LOGO.naturalWidth)) return null;
+  const s = LOGO.naturalWidth / 520, S = Math.round(142 * s), cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c2 = cv.getContext('2d'); c2.drawImage(LOGO, 378 * s, 100 * s, 142 * s, 142 * s, 0, 0, S, S);
+  const im = c2.getImageData(0, 0, S, S), d = im.data, th = rgbHsl(...hexRgb(col))[0];
+  for (let y = 0; y < S * 0.52; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4; if (d[i + 3] < 20) continue;
+    const [h, sa, l] = rgbHsl(d[i], d[i + 1], d[i + 2]);
+    let out = null;
+    if (sa > 0.45 && h > 20 && h < 60 && l > 0.3) out = hslRgb(th, Math.min(1, sa + 0.1), l);                // cinta dorada
+    else if (sa < 0.3 && l < 0.4 && y < S * 0.46) out = hslRgb(th, 0.5, Math.min(0.42, l * 1.25 + 0.06));    // cuerpo del sombrero
+    if (out) { d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; }
+  }
+  c2.putImageData(im, 0, 0); return WZ[col] = cv;
+}
 function wizardPortrait(cx, cy, r, ring, col) {   // retrato del joven mago (recorte del logo); si no carga, un emoji
-  g.save(); g.fillStyle = col || '#3b2f7a'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-  if (typeof LOGO !== 'undefined' && LOGO.complete && LOGO.naturalWidth) { g.beginPath(); g.arc(cx, cy, r - 2, 0, 7); g.clip(); const s = LOGO.naturalWidth / 520; g.drawImage(LOGO, 378 * s, 100 * s, 142 * s, 142 * s, cx - r, cy - r, r * 2, r * 2); }
+  g.save(); g.fillStyle = '#2a2262'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  const im = wizardImg(col || '#5b44b8');
+  if (im) { g.beginPath(); g.arc(cx, cy, r - 2, 0, 7); g.clip(); g.drawImage(im, cx - r, cy - r, r * 2, r * 2); }
   else { g.font = Math.round(r * 1.1) + 'px Nunito, system-ui, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('🧙', cx, cy + r * 0.38); }
-  g.restore(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+  g.restore(); g.strokeStyle = col || '#fff'; g.lineWidth = ring ? 7 : 4; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
 }
 function drawCreate() {
   createBtns = [];
