@@ -41,14 +41,21 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <div id="ed" class="card" hidden>
  <b id="edTitle"></b>
  <div class="row"><div><label>Nombre</label><input id="eName" style="width:100%"></div><div><label>Pulsos por minuto</label><input id="eBpm" type="number" step="0.01"></div><div><label>Segundo del audio donde cae el pulso 0</label><input id="eAs" type="number" step="0.01"></div></div>
- <div class="row"><div><label>Compás</label><select id="eBeats"><option value="4">4 pulsos (4/4)</option><option value="3">3 pulsos (3/4)</option><option value="2">2 pulsos (2/4)</option><option value="6">6 pulsos (6/4)</option></select></div>
+ <div class="row"><div><label>Armadura</label><select id="eKey"></select></div><div><label>Compás</label><select id="eBeats"><option value="4">4 pulsos (4/4)</option><option value="3">3 pulsos (3/4)</option><option value="2">2 pulsos (2/4)</option><option value="6">6 pulsos (6/4)</option></select></div>
  <div style="flex:3"><label>Enlace al MP3 original en Drive (privado: solo se guarda en este dispositivo, nunca se publica)</label><input id="eDrive" style="width:100%" placeholder="https://drive.google.com/…"> </div><div style="flex:0"><label>&nbsp;</label><button class="g" id="eDriveGo">Abrir MP3</button></div></div>
  <div id="tools" style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
   <span class="muted">Figura:</span><span id="durBtns"></span>
   <button class="g" id="tDot" title="Puntillo">• Puntillo</button>
   <span class="muted">Alteración:</span><button class="g" id="tSh">♯</button><button class="g" id="tFl">♭</button>
+<button class="g" id="tNat" title="Becuadro">♮</button>
   <button class="g" id="tUp" title="Subir la nota seleccionada (↑)">▲</button><button class="g" id="tDown" title="Bajar (↓)">▼</button><button class="r" id="tDel" title="Borrar la nota seleccionada (Supr)">🗑 Nota</button>
   <button class="pub" id="tPlay">▶ Escuchar</button>
+ </div>
+ <div style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+  <button class="g" id="uUndo">↶ Deshacer</button><button class="g" id="uRedo">↷ Rehacer</button>
+  <span class="muted">Transportar <b id="trTarget">toda la canción</b>:</span>
+  <button class="g" data-tr="-12">↓ 8ª</button><button class="g" data-tr="-1">↓ ½ tono</button><button class="g" data-tr="1">↑ ½ tono</button><button class="g" data-tr="12">↑ 8ª</button>
+  <span class="muted">Compás resaltado:</span><button class="g" id="bIns">＋ Insertar compás</button><button class="g" id="bDelBar">− Quitar compás</button>
  </div>
  <div id="staffWrap" style="position:relative;background:#fffdf6;border-radius:8px;overflow:auto"><svg id="staff" style="width:100%;display:block;touch-action:manipulation"></svg><input id="chIn" style="position:absolute;display:none;width:90px;color:#000;background:#fff" list="chList"><datalist id="chList"></datalist></div>
  <p class="muted">Clic en el pentagrama: pone una nota (con la figura elegida) o selecciona la que ya está. Clic en la zona de arriba de un pulso: pone o cambia el acorde (vacío = borrar). Pulso 0 = primer clic de la cuenta atrás: el primer compás con música es el 1.</p>
@@ -123,27 +130,39 @@ function attachPdf(file) { $('fPdf').onchange = async () => { const f = $('fPdf'
 async function openEd(file, pdfOnly) {
   editing = file; const j = songs[file];
   $('edTitle').textContent = 'Editar: ' + j.name; $('eName').value = j.name; $('eBpm').value = j.bpm; $('eAs').value = j.audioStart || 0;
-  work = { notes: j.notes.map(n => n.slice()), chords: (j.chords || []).map(c => c.slice()) }; sel = -1; $('eBeats').value = j.beats || 4; $('eDrive').value = LS['mq_adm_drive_' + file] || ''; $('eErr').textContent = ''; syncText(); drawStaff();
+  work = { notes: j.notes.map(n => n.slice()), chords: (j.chords || []).map(c => c.slice()) }; sel = -1; curP = null; acc = null; $('eKey').value = KEYS[j.key] ? j.key : 'C'; $('eBeats').value = j.beats || 4; hist = [JSON.stringify([work, $('eKey').value])]; hp = 0; $('eDrive').value = LS['mq_adm_drive_' + file] || ''; $('eErr').textContent = ''; syncText(); drawStaff();
   $('ed').hidden = false; const box = $('pdfBox'), fr = $('pdfFrame');
   if (pdfSet.has(file)) { const blob = await ptx('readonly', s => s.get(file)); const u = URL.createObjectURL(blob); fr.src = u; $('pdfLink').href = u; box.hidden = false; } else { fr.removeAttribute('src'); box.hidden = true; }
   $('ed').scrollIntoView({ behavior: 'smooth' });
 }
 
 // ---- partitura editable ----
-let work = { notes: [], chords: [] }, sel = -1, dur = 1, dot = false, acc = '';
+let work = { notes: [], chords: [] }, sel = -1, dur = 1, dot = false, acc = null, curP = null, hist = [], hp = 0;
 const LET = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }, SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, NS = 'http://www.w3.org/2000/svg';
 const DURS = [[4, '𝅝 Redonda'], [2, '𝅗𝅥 Blanca'], [1, '♩ Negra'], [0.5, '♪ Corchea'], [0.25, '𝅘𝅥𝅯 Semicorchea']];
 const pn = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return { l: m[1], a: m[2], o: +m[3], step: +m[3] * 7 + LET[m[1]] }; };
 const nameOf = (step, a) => 'CDEFGAB'[step % 7] + a + Math.floor(step / 7);
+const KEYS = { C: ['', 0], G: ['#', 1], D: ['#', 2], A: ['#', 3], E: ['#', 4], B: ['#', 5], 'F#': ['#', 6], F: ['b', 1], Bb: ['b', 2], Eb: ['b', 3], Ab: ['b', 4], Db: ['b', 5] };
+const KPC = { C: 0, G: 7, D: 2, A: 9, E: 4, B: 11, 'F#': 6, F: 5, Bb: 10, Eb: 3, Ab: 8, Db: 1 };
+const SH_ORD = ['F', 'C', 'G', 'D', 'A', 'E', 'B'], FL_ORD = ['B', 'E', 'A', 'D', 'G', 'C', 'F'], SH_STEP = [38, 35, 39, 36, 33, 37, 34], FL_STEP = [34, 37, 33, 36, 32, 35, 31];
+const keyName = () => $('eKey').value || 'C', keyInfo = () => KEYS[keyName()] || ['', 0];
+const keyAcc = l => { const [t, n] = keyInfo(); return t === '#' ? (SH_ORD.indexOf(l) < n ? '#' : '') : t === 'b' ? (FL_ORD.indexOf(l) < n ? 'b' : '') : ''; };
+const accFor = step => acc === null ? keyAcc('CDEFGAB'[step % 7]) : acc === 'n' ? '' : acc;
+const NAMES_S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], NAMES_F = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const midiName = (m, flats) => { const q = (flats ? NAMES_F : NAMES_S)[((m % 12) + 12) % 12]; return q[0] + q.slice(1) + (Math.floor(m / 12) - 1); };
 const midiOf = n => { const q = pn(n); return 12 * (q.o + 1) + SEMI[q.l] + (q.a === '#' ? 1 : q.a === 'b' ? -1 : 0); };
-const PW = 38, LM = 62, SYSH = 170, BPL = 4, STEP_MIN = 24, STEP_MAX = 48, BASE = 30;   // E4 = línea inferior
+let LM = 62; const PW = 38, SYSH = 170, BPL = 4, STEP_MIN = 24, STEP_MAX = 48, BASE = 30;   // E4 = línea inferior
 const beatsN = () => +$('eBeats').value || 4;
 function figure(d) { for (const b of [4, 2, 1, 0.5, 0.25]) { if (Math.abs(d - 1.5 * b) < 1e-3) return { b, dot: true }; if (d >= b - 1e-3) return { b, dot: false }; } return { b: 0.25, dot: false }; }
 function syncText() { $('eNotes').value = work.notes.map(n => n.join(' ')).join('\n'); $('eChords').value = work.chords.map(c => c.join(' ')).join('\n'); }
 const parseT = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(/\s+/));
-$('eNotes').oninput = () => { try { const n = parseT($('eNotes').value).map(p => [p[0], +p[1], +p[2]]); if (n.every(x => /^[A-G][#b]?[0-9]$/.test(x[0]) && x[1] >= 0 && x[2] > 0)) { work.notes = n; sel = -1; drawStaff(); } } catch (e) {} };
-$('eChords').oninput = () => { const c = parseT($('eChords').value).map(p => [+p[0], p[1]]); if (c.every(x => x[0] >= 0 && x[1])) { work.chords = c; drawStaff(); } };
-$('eBeats').onchange = drawStaff;
+$('eNotes').oninput = () => { try { const n = parseT($('eNotes').value).map(p => [p[0], +p[1], +p[2]]); if (n.every(x => /^[A-G][#b]?[0-9]$/.test(x[0]) && x[1] >= 0 && x[2] > 0)) { work.notes = n; sel = -1; pushHist(); drawStaff(); } } catch (e) {} };
+$('eChords').oninput = () => { const c = parseT($('eChords').value).map(p => [+p[0], p[1]]); if (c.every(x => x[0] >= 0 && x[1])) { work.chords = c; pushHist(); drawStaff(); } };
+$('eBeats').onchange = drawStaff; $('eKey').onchange = () => { pushHist(); drawStaff(); };
+$('eKey').innerHTML = Object.keys(KEYS).map(k => '<option value="' + k + '">' + k + (KEYS[k][0] ? ' (' + KEYS[k][1] + (KEYS[k][0] === '#' ? '♯' : '♭') + ')' : '') + '</option>').join('');
+function pushHist() { hist = hist.slice(0, hp + 1); hist.push(JSON.stringify([work, $('eKey').value])); if (hist.length > 100) hist.shift(); hp = hist.length - 1; }
+function goHist(d) { const k = hp + d; if (k < 0 || k >= hist.length) return; hp = k; const [w, key] = JSON.parse(hist[hp]); work = w; $('eKey').value = key; sel = -1; syncText(); drawStaff(); refresh(); }
+$('uUndo').onclick = () => goHist(-1); $('uRedo').onclick = () => goHist(1);
 function el(tag, attrs, txt, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; if (parent) parent.appendChild(e); return e; }
 function layout() {
   const B = beatsN(), first = Math.floor(Math.min(4, ...work.notes.map(n => n[1]), ...work.chords.map(c => c[0])) / B) * B;
@@ -152,25 +171,41 @@ function layout() {
 }
 function pos(L, pulse) { const rel = pulse - L.first, s = Math.floor(rel / (BPL * L.B) + 1e-9); return { s, x: LM + (rel - s * BPL * L.B) * PW }; }
 const botY = s => s * SYSH + 125;
+function drawRest(svg, L, pulse, b, full) {
+  const P = pos(L, pulse); if (P.s >= L.sys) return; const by = botY(P.s), x = P.x + (full ? L.B * PW / 2 : 8), c = '#555';
+  if (full || b === 4) el('rect', { x: x - 7, y: by - 30, width: 14, height: 5, fill: c }, null, svg);
+  else if (b === 2) el('rect', { x: x - 7, y: by - 25, width: 14, height: 5, fill: c }, null, svg);
+  else if (b === 1) el('path', { d: 'M' + (x - 3) + ' ' + (by - 34) + ' l7 8 l-6 8 l6 7 q-7 -2 -4 6', fill: 'none', stroke: c, 'stroke-width': 2.4 }, null, svg);
+  else { const n = b === 0.5 ? 1 : 2; el('path', { d: 'M' + (x + 4) + ' ' + (by - 32) + ' L' + (x - 3) + ' ' + (by - 12), stroke: c, 'stroke-width': 1.8, fill: 'none' }, null, svg); for (let i = 0; i < n; i++) el('circle', { cx: x - 2 + i * -3, cy: by - 28 + i * 7, r: 2.6, fill: c }, null, svg); }
+}
+function curBarStart() { const B = beatsN(); const p = sel >= 0 && work.notes[sel] ? work.notes[sel][1] : curP; return p === null || p === undefined ? null : Math.floor(p / B + 1e-9) * B; }
 function drawStaff() {
-  const svg = $('staff'), L = layout(); svg.textContent = ''; const W = LM + BPL * L.B * PW + 20; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (L.sys * SYSH + 10)); svg.style.maxWidth = '1200px';
+  const svg = $('staff'), L = layout(); svg.textContent = ''; LM = 62 + keyInfo()[1] * 9; const W = LM + BPL * L.B * PW + 20; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (L.sys * SYSH + 10)); svg.style.maxWidth = '1200px';
   const k = '#222';
   for (let s = 0; s < L.sys; s++) {
     const by = botY(s), x2 = LM + BPL * L.B * PW;
+    { const cp = curBarStart(); if (cp !== null) { const q = pos(L, cp); if (q.s === s) el('rect', { x: q.x, y: by - 74, width: L.B * PW, height: 90, fill: '#2f6f9f', opacity: 0.1 }, null, svg); } }
     for (let i = 0; i < 5; i++) el('line', { x1: 14, x2, y1: by - i * 10, y2: by - i * 10, stroke: k, 'stroke-width': 1 }, null, svg);
     el('text', { x: 16, y: by - 6, 'font-size': 58, fill: k }, '𝄞', svg);
+    { const [kt, kn] = keyInfo(); for (let i = 0; i < kn; i++) el('text', { x: 52 + i * 9, y: by - ((kt === '#' ? SH_STEP[i] : FL_STEP[i]) - BASE) * 5 + 5, 'font-size': 17, fill: k }, kt === '#' ? '♯' : '♭', svg); }
     for (let b = 0; b <= BPL; b++) { const bar = s * BPL + b; if (bar > L.bars) break; const x = LM + b * L.B * PW; el('line', { x1: x, x2: x, y1: by, y2: by - 40, stroke: k, 'stroke-width': b === BPL || bar === L.bars ? 2 : 1 }, null, svg); if (b < BPL && bar < L.bars) { const no = L.first / L.B + bar; el('text', { x: x + 3, y: by - 46, 'font-size': 10, fill: '#999' }, no === 0 ? 'cuenta' : String(no), svg); } }
     // líneas de pulso suaves
     for (let b = 0; b < BPL * L.B; b++) if (b % L.B) el('line', { x1: LM + b * PW, x2: LM + b * PW, y1: by + 14, y2: by - 74, stroke: '#0000000d' }, null, svg);
   }
   // acordes
   work.chords.forEach((c, i) => { const q = pos(L, c[0]); if (q.s >= L.sys) return; el('text', { x: q.x - 4, y: botY(q.s) - 88, 'font-size': 15, 'font-weight': 700, fill: '#1a5fa0', 'data-ch': i, style: 'cursor:pointer' }, c[1], svg); });
+  // silencios (huecos dentro de los compases con música)
+  if (work.notes.length) { const lo = Math.floor(Math.min(...work.notes.map(n => n[1])) / L.B) * L.B, hi = Math.ceil(Math.max(...work.notes.map(n => n[1] + n[2])) / L.B) * L.B;
+    for (let bs = lo; bs < hi; bs += L.B) { const cov = []; for (let t = 0; t < L.B * 4; t++) cov.push(false);
+      work.notes.forEach(n => { for (let t = Math.round((n[1] - bs) * 4); t < Math.round((n[1] + n[2] - bs) * 4); t++) if (t >= 0 && t < cov.length) cov[t] = true; });
+      for (let t = 0; t < cov.length;) { if (cov[t]) { t++; continue; } let e = t; while (e < cov.length && !cov[e]) e++;
+        const full = t === 0 && e === cov.length; while (t < e) { let sz = 0; for (const b of [4, 2, 1, 0.5, 0.25]) { const u = b * 4; if (u <= e - t && t % u === 0 && b <= L.B) { sz = b; break; } } if (!sz) sz = 0.25; if (full) sz = 4; drawRest(svg, L, bs + t / 4, sz, full); t += full ? e - t : sz * 4; } } } }
   // notas
   work.notes.forEach((n, i) => {
     const q = pn(n[0]), P = pos(L, n[1]); if (P.s >= L.sys) return; const y = botY(P.s) - (q.step - BASE) * 5, x = P.x + 8, f = figure(n[2]), sl = i === sel, col = sl ? '#d33' : '#111';
     for (let st = BASE - 2; st >= q.step; st -= 2) el('line', { x1: x - 10, x2: x + 10, y1: botY(P.s) - (st - BASE) * 5, y2: botY(P.s) - (st - BASE) * 5, stroke: '#222' }, null, svg);   // adicionales abajo
     for (let st = BASE + 10; st <= q.step; st += 2) el('line', { x1: x - 10, x2: x + 10, y1: botY(P.s) - (st - BASE) * 5, y2: botY(P.s) - (st - BASE) * 5, stroke: '#222' }, null, svg);   // adicionales arriba
-    if (q.a) el('text', { x: x - 20, y: y + 5, 'font-size': 17, fill: col }, q.a === '#' ? '♯' : '♭', svg);
+    if (q.a !== keyAcc(q.l)) el('text', { x: x - 20, y: y + 5, 'font-size': 17, fill: col }, q.a === '#' ? '♯' : q.a === 'b' ? '♭' : '♮', svg);
     const hd = el('ellipse', { cx: x, cy: y, rx: 6.5, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', fill: f.b >= 2 ? '#fffdf6' : col, stroke: col, 'stroke-width': 1.6 }, null, svg);
     if (f.b < 4) { const up = q.step < 34, sx = up ? x + 6 : x - 6, ey = up ? y - 32 : y + 32; el('line', { x1: sx, x2: sx, y1: y, y2: ey, stroke: col, 'stroke-width': 1.5 }, null, svg);
       for (let fl = 0; fl < (f.b === 0.5 ? 1 : f.b === 0.25 ? 2 : 0); fl++) { const o = fl * 6 * (up ? 1 : -1); el('path', { d: up ? 'M' + sx + ' ' + (ey + o) + ' q 9 6 6 16' : 'M' + sx + ' ' + (ey - o) + ' q 9 -6 6 -16', fill: 'none', stroke: col, 'stroke-width': 1.6 }, null, svg); } }
@@ -183,30 +218,31 @@ function drawStaff() {
 function refreshTools() {
   const box = $('durBtns'); box.textContent = '';
   DURS.forEach(([d, t]) => { const b = document.createElement('button'); b.className = (figure(sel >= 0 ? work.notes[sel][2] : dur * (dot ? 1.5 : 1)).b === d) ? '' : 'g'; b.textContent = t; b.onclick = () => { dur = d; if (sel >= 0) work.notes[sel][2] = d * (dot ? 1.5 : 1); changed2(); }; box.appendChild(b); });
-  const cur = sel >= 0 ? pn(work.notes[sel][0]).a : acc, curDot = sel >= 0 ? figure(work.notes[sel][2]).dot : dot;
-  $('tDot').className = curDot ? '' : 'g'; $('tSh').className = cur === '#' ? '' : 'g'; $('tFl').className = cur === 'b' ? '' : 'g';
+  const cur = sel >= 0 ? pn(work.notes[sel][0]).a : acc, nat = sel >= 0 ? (pn(work.notes[sel][0]).a === '' && keyAcc(pn(work.notes[sel][0]).l) !== '') : acc === 'n', curDot = sel >= 0 ? figure(work.notes[sel][2]).dot : dot;
+  $('tNat').className = nat ? '' : 'g'; $('trTarget').textContent = sel >= 0 ? 'la nota seleccionada' : 'toda la canción'; $('tDot').className = curDot ? '' : 'g'; $('tSh').className = cur === '#' ? '' : 'g'; $('tFl').className = cur === 'b' ? '' : 'g';
   $('tUp').disabled = $('tDown').disabled = $('tDel').disabled = sel < 0;
 }
-function changed2() { syncText(); drawStaff(); refresh(); }
+function changed2() { pushHist(); syncText(); drawStaff(); refresh(); }
 $('tDot').onclick = () => { dot = sel >= 0 ? !figure(work.notes[sel][2]).dot : !dot; if (sel >= 0) { const f = figure(work.notes[sel][2]); work.notes[sel][2] = f.b * (dot ? 1.5 : 1); } changed2(); };
-function setAcc(a) { if (sel >= 0) { const q = pn(work.notes[sel][0]); work.notes[sel][0] = nameOf(q.step, q.a === a ? '' : a); } else acc = acc === a ? '' : a; changed2(); }
-$('tSh').onclick = () => setAcc('#'); $('tFl').onclick = () => setAcc('b');
+function setAcc(a) { if (sel >= 0) { const q = pn(work.notes[sel][0]), want = a === 'n' ? '' : a; work.notes[sel][0] = nameOf(q.step, q.a === want ? keyAcc(q.l) : want); changed2(); } else { acc = acc === a ? null : a; refreshTools(); } }
+$('tNat').onclick = () => setAcc('n'); $('tSh').onclick = () => setAcc('#'); $('tFl').onclick = () => setAcc('b');
 function movePitch(d) { if (sel < 0) return; const q = pn(work.notes[sel][0]); work.notes[sel][0] = nameOf(Math.max(STEP_MIN, Math.min(STEP_MAX, q.step + d)), q.a); changed2(); }
 $('tUp').onclick = () => movePitch(1); $('tDown').onclick = () => movePitch(-1);
 $('tDel').onclick = () => { if (sel >= 0) { work.notes.splice(sel, 1); sel = -1; changed2(); } };
-document.addEventListener('keydown', e => { if ($('ed').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowUp') { movePitch(1); e.preventDefault(); } else if (e.key === 'ArrowDown') { movePitch(-1); e.preventDefault(); } else if (e.key === 'Delete' || e.key === 'Backspace') $('tDel').click(); });
+document.addEventListener('keydown', e => { if (!$('ed').hidden && (e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === 'z') { goHist(-1); e.preventDefault(); } else if (e.key === 'y') { goHist(1); e.preventDefault(); } } if ($('ed').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowUp') { movePitch(1); e.preventDefault(); } else if (e.key === 'ArrowDown') { movePitch(-1); e.preventDefault(); } else if (e.key === 'Delete' || e.key === 'Backspace') $('tDel').click(); });
 $('staff').addEventListener('click', ev => {
   const svg = $('staff'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = pt.matrixTransform(svg.getScreenCTM().inverse()), L = layout();
   const s = Math.floor(m.y / SYSH); if (s < 0 || s >= L.sys) return; const by = botY(s), rel = (m.x - LM) / PW;
   if (m.x < LM - 10 || rel > BPL * L.B + 0.5) return;
   const raw = L.first + s * BPL * L.B + rel - 0.2;   // la cabeza queda a la derecha de la línea del pulso
+  curP = Math.max(0, Math.round(raw));
   if (m.y < by - 72) {   // zona de acordes
     const p = Math.max(0, Math.round(raw)), old = work.chords.findIndex(c => Math.abs(c[0] - p) < 0.01); openChord(p, old >= 0 ? work.chords[old][1] : '', P2(L, p)); return; }
   // ¿se pulsó una nota existente?
   let hit = -1, best = 16; work.notes.forEach((n, i) => { const P = pos(L, n[1]); if (P.s !== s) return; const dx = Math.abs(P.x + 8 - m.x), dy = Math.abs(by - (pn(n[0]).step - BASE) * 5 - m.y); if (dx < 14 && dy < 11 && dx + dy < best) { best = dx + dy; hit = i; } });
   if (hit >= 0) { sel = hit; dur = figure(work.notes[hit][2]).b; drawStaff(); return; }
   const snap = Math.max(0.25, Math.min(1, dur)), p = Math.max(0, Math.round(raw / snap) * snap), step = Math.max(STEP_MIN, Math.min(STEP_MAX, BASE + Math.round((by - m.y) / 5)));
-  const nn = [nameOf(step, acc), p, dur * (dot ? 1.5 : 1)]; const k = work.notes.findIndex(n => Math.abs(n[1] - p) < 0.01);
+  const nn = [nameOf(step, accFor(step)), p, dur * (dot ? 1.5 : 1)]; const k = work.notes.findIndex(n => Math.abs(n[1] - p) < 0.01);
   if (k >= 0) work.notes[k] = nn; else work.notes.push(nn); work.notes.sort((a, b) => a[1] - b[1]); sel = work.notes.indexOf(nn); changed2();
   if (new Set(work.notes.map(n => n[0])).size > 6) $('eErr').textContent = 'Ojo: el juego admite como máximo 6 notas distintas por canción.'; else $('eErr').textContent = '';
 });
@@ -217,6 +253,19 @@ function commitChord() { const i = $('chIn'); if (i.style.display === 'none') re
   work.chords.sort((a, b) => a[0] - b[0]); changed2(); }
 $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter') commitChord(); else if (e.key === 'Escape') $('chIn').style.display = 'none'; });
 $('chIn').addEventListener('change', commitChord); $('chIn').addEventListener('blur', () => setTimeout(commitChord, 120));
+// transportar y compases
+function tChord(c, d, fl) { const m = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(c); if (!m) return c; const t = r => { const pc = (SEMI[r[0]] + (r[1] === '#' ? 1 : r[1] === 'b' ? -1 : 0) + d + 120) % 12; return (fl ? NAMES_F : NAMES_S)[pc]; }; return t(m[1]) + m[2] + (m[3] ? '/' + t(m[3]) : ''); }
+document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
+  const d = +b.dataset.tr, all = sel < 0; let fl = keyInfo()[0] === 'b';
+  if (all && Math.abs(d) % 12) { const pc = ((KPC[keyName()] + d) % 12 + 12) % 12, nk = Object.keys(KPC).find(k => KPC[k] === pc); $('eKey').value = nk; fl = KEYS[nk][0] === 'b'; }
+  else if (!all) fl = false;
+  const idx = all ? work.notes.map((_, i) => i) : [sel];
+  idx.forEach(i => { const n = work.notes[i]; n[0] = midiName(midiOf(n[0]) + d, fl); });
+  if (all) work.chords.forEach(c => c[1] = tChord(c[1], d, fl));
+  if (work.notes.some(n => midiOf(n[0]) < 58 || midiOf(n[0]) > 93)) $('eErr').textContent = 'Ojo: hay notas fuera del registro del oboe (Sib3–La6).'; else $('eErr').textContent = '';
+  changed2(); });
+$('bIns').onclick = () => { const bs = curBarStart(); if (bs === null) { msg('Haz clic en la partitura para elegir el compás.'); return; } const B = beatsN(); work.notes.forEach(n => { if (n[1] >= bs) n[1] += B; }); work.chords.forEach(c => { if (c[0] >= bs) c[0] += B; }); curP = bs; changed2(); };
+$('bDelBar').onclick = () => { const bs = curBarStart(); if (bs === null) { msg('Haz clic en la partitura para elegir el compás.'); return; } const B = beatsN(); work.notes = work.notes.filter(n => n[1] < bs || n[1] >= bs + B); work.chords = work.chords.filter(c => c[0] < bs || c[0] >= bs + B); work.notes.forEach(n => { if (n[1] >= bs + B) n[1] -= B; }); work.chords.forEach(c => { if (c[0] >= bs + B) c[0] -= B; }); sel = -1; changed2(); };
 // escuchar (solo notas)
 let actx = null, stopT = null;
 $('tPlay').onclick = () => { if (actx) { actx.close(); actx = null; clearTimeout(stopT); $('tPlay').textContent = '▶ Escuchar'; return; }
@@ -227,6 +276,7 @@ $('eDriveGo').onclick = () => { const u = $('eDrive').value.trim(); if (/^https:
 $('eCancel').onclick = () => { $('ed').hidden = true; editing = null; };
 $('eOk').onclick = () => {
   const j = Object.assign({}, songs[editing], { name: $('eName').value.trim(), bpm: +$('eBpm').value, audioStart: +$('eAs').value || 0, notes: work.notes.map(n => n.slice()) });
+  if (keyName() !== 'C') j.key = keyName(); else delete j.key;
   if (+$('eBeats').value !== 4) j.beats = +$('eBeats').value; else delete j.beats;
   const ch = work.chords.slice().sort((x, y) => x[0] - y[0]); if (ch.length) j.chords = ch; else delete j.chords;
   const err = validSong(j); if (err) { $('eErr').textContent = err; return; }
