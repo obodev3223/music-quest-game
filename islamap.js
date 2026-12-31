@@ -44,7 +44,7 @@ const IslaMap = (function () {
     txt('Zona ' + (z + 1) + ' · ' + (ZONES[z] || ''), 640, 296, 22, 800, '#e8d9b0');
   }
   function lena(sel) {   // posición del hada sobre el nivel seleccionado
-    const q = pos(sel % LV); return [q.x, q.y - 96, 80];
+    const q = pos(sel % LV); return [q.x, q.y - 58, 104];
   }
   return { ready, draw, lena, LV };
 })();

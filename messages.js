@@ -2,7 +2,7 @@
 // Todos los mensajes (ánimo, fallos, vidas, rachas, afinación perfecta) y la nota que suena salen en la viñeta.
 // Solo dibujo: no toca el pentagrama, los patos que vuelan ni los estanques.
 const Msg = (function () {
-  let cur = null, streak = 0, hits = 0, mood = 'idle', moodT = 0, bubbleK = 0, lastNote = null;
+  let missBy = {}, cur = null, streak = 0, hits = 0, mood = 'idle', moodT = 0, bubbleK = 0, lastNote = null;
   const MOTIV = ['¡Sigue así!', '¡Qué bien suena!', '¡Muy bien!', '¡Genial!', '¡Eso es!', '¡Qué bonito!'];
   const COMBO = {
     3: ['¡Racha de 3!', '#4f9d9d'], 5: ['🔥 ¡5 seguidas!', '#c98a3a'], 8: ['🔥 ¡8 seguidas!', '#c2654a'], 10: ['🔥🔥 ¡10 seguidas! ¡Imparable!', '#b04a4a'],
@@ -81,7 +81,12 @@ const Msg = (function () {
   }
   return {
     pose(x, y, sc, md, tt, talk) { const sv = cur; if (talk) cur = { t: 0, dur: 9 }; guide(x, y, sc, md, tt); cur = sv; },   // pato guía suelto (tutorial)
-    reset() { PX.react('reset'); streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer'); },
+    reset() {
+      PX.react('reset'); streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; missBy = {}; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer');
+      const hard = (typeof bins !== 'undefined' && bins ? bins : []).filter(b => isHard(b.midi)).map(b => b.label);
+      if (hard.length) say('💜 Lena: ojo con ' + hard.join(', ') + ', ¡son difíciles! dan +40 y energía violeta', '#8a6fae', 4, 4.2, 'surprised');
+    },
+    gem(b) { SFX.combo(); PX.react('gem'); say('💎 ¡Gema de ' + b.label + ' completa!', '#c9a552', 4, 2.6, 'cheer'); },
     onHit(i) {
       streak++; hits++;
       if (COMBO[streak] || (streak > 50 && streak % 10 === 0)) SFX.combo(); else if (i.cents < 5) SFX.perfect(); else SFX.hit();
@@ -100,10 +105,18 @@ const Msg = (function () {
       if (n === 0) say('⏳ ¡Demasiado pronto! Pierdes una vida', '#b04a4a', 4, 2.4, 'surprised');
       else say(n === 1 ? '✋ ¡Espera, todavía no es tu nota!' : '✋ ¡Espera! Otra vez y pierdes una vida', '#c98a3a', 3, 2.2, 'oops');
     },
-    onMiss() {
+    onMiss(n) {
       SFX.quack(); PX.react('miss');
       const was = streak; streak = 0;
       const lives = L && L.lives ? L.lives - misses : 99;
+      if (n && n.bin) {   // pista de Lena tras fallar varias veces la misma nota
+        const k = n.bin.label, c = missBy[k] = (missBy[k] || 0) + 1;
+        if (c >= 2 && c % 2 === 0 && lives > 1) {
+          const off = n.centsN > 0 ? Math.round(n.centsSum / n.centsN) : 0;
+          say('💡 Lena: ' + (n.centsN > 0 ? 'tu ' + k + ' sonaba a ' + off + ' cents. ¡Afina despacio y mira la aguja!' : 'no oigo tu ' + k + '. Sopla más firme y con aire constante'), '#4f9d84', 3, 3.6, 'happy');
+          return;
+        }
+      }
       if (lives === 1) say('💔 ¡Última vida!', '#b04a4a', 4, 2.4, 'surprised');
       else if (lives === 2) say('¡Cuidado! Te quedan 2 vidas', '#c98a3a', 3, 2.4, 'surprised');
       else say(was >= 5 ? '¡Racha rota! Otra vez' : '¡Casi! Inténtalo otra vez', '#c2654a', 2, 1.9, 'oops');

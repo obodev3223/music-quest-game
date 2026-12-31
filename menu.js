@@ -96,7 +96,7 @@ const Menu = (function () {
     // barra superior
     const av = student ? avatarOf(student) : null;
     btn(24, 22, 220, 54, (av ? av.e + ' ' : '👤 ') + (student || 'Crear perfil'), () => { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; }, { size: 22 });
-    btn(256, 22, 150, 54, '🏆 ' + (student && S && loadedFor === student ? achCount() + '/' + ACH.length : 'Logros'), () => { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; }, { size: 22 });
+    btn(256, 22, 150, 54, '🏆 ' + (student && S && loadedFor === student ? achCount() + '/' + ACH.length : 'Hazañas'), () => { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; }, { size: 22 });
     btn(W - 24 - 170, 22, 170, 54, '⚙ Opciones', () => { state = 'options'; }, { size: 22 });
     // controles
     btn(240, 606, 60, 60, '◀', () => go(sel - 1), { size: 26 });
