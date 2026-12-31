@@ -12,3 +12,6 @@ Cada canción es un `.json`: `name`, `bpm`, `audioStart`, `notes` `[["B4",4,4],�
 
 ## Otros dispositivos
 En uno ya conectado: «Conectar otro dispositivo» muestra un QR; escanéalo con el otro. La clave va solo en el enlace (fragmento `#`), nunca en el repo. `qrcode.js` = qrcode-generator (MIT).
+
+## Versión
+El panel tiene su propia versión (`PANEL_VERSION` en `admin/index.html`, visible en la cabecera), distinta de la del juego (`version.js`). Súbela con cada cambio en `admin/`.
