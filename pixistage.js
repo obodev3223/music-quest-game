@@ -109,7 +109,7 @@ const PX = (function () {
       brackets.tint = z.good ? 0x9fffe0 : z.near ? 0xe6c46a : 0xd4b35e; brackets.alpha = 0.45 + 0.4 * lev * (0.7 + 0.3 * breathe) + 0.15 * pulse;
       // chispas que suben por la columna de luz (más y más vivas cuanto mejor se toca)
       sparks.forEach((sp, i) => { sp.k = (sp.k + dt * sp.sp * (0.6 + lev)) % 1; sp.position.set(cx + Math.sin(sp.u * 40 + T * 1.3) * w * 0.42 * (0.4 + sp.u), y1 + 10 - sp.k * (y1 - y0 + 20)); sp.tint = i % 3 ? target : 0xffffff; sp.scale.set(sp.sc * (0.7 + lev)); sp.alpha = Math.sin(sp.k * Math.PI) * (0.25 + 0.6 * lev) * (i / sparks.length < lev + 0.15 ? 1 : 0); });
-      // onda de luz en cada pulso del metrónomo
+      // onda de luz en cada pulso
       const fb = Math.floor(z.beat); if (fb !== lastBeat) { if (lastBeat > -99 && z.beat >= 0) addRing(ring, cx, (y0 + y1) / 2, 0.5, 1.5 + lev * 0.8, 0.7, 0.18 + 0.22 * lev, target); lastBeat = fb; }
     } else lastBeat = -99;
     if (z.rhythm) { lineSpr.position.set(z.lineX, 283); lineSpr.width = 70; lineSpr.height = 360; lineSpr.tint = target; lineSpr.alpha = base * 2; }

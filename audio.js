@@ -1,7 +1,7 @@
-// Audio del juego: reloj musical (metrónomo / base) sincronizado con el contexto de audio.
+// Audio del juego: reloj musical (base musical) sincronizado con el contexto de audio.
 // El mismo AudioContext se comparte con el micrófono.
 let actx = null, clockT0 = 0, clockBpm = 60, clockTimer = null, clockBeat = 0;
-let mixMode = (function () { try { return localStorage.getItem('music_quest_mix') || 'metro'; } catch (e) { return 'metro'; } })();
+let mixMode = (function () { try { return localStorage.getItem('music_quest_mix') === 'off' ? 'off' : 'base'; } catch (e) { return 'base'; } })();   // 'base' | 'off'
 
 function ensureAudio() {
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -21,9 +21,8 @@ function hat(time) {
   f.type = 'highpass'; f.frequency.value = 6000; gn.gain.value = 0.12; s.buffer = buf; s.connect(f).connect(gn).connect(actx.destination); s.start(time);
 }
 // Base musical en compás de 4, pensada para que NO la confunda el detector de altura (que solo mira 200-1800 Hz):
-// bajo grave (por debajo de 200 Hz) sobre Do - Lam - Fa - Sol, más percusión sin altura (bombo, caja y charles).
+// bajo grave (por debajo de 200 Hz) sobre los acordes de harmony.js, más percusión sin altura (bombo, caja y charles).
 // El bombo y la caja hacen que se oiga bien incluso en altavoces de portátil, donde los graves puros casi no suenan.
-const BASE_ROOTS = [130.8, 110, 87.3, 98];
 function tone(time, freq, dur, vol, type) { const o = actx.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq; env(o, time, dur, vol); }
 function kick(time) {
   const o = actx.createOscillator(), gn = actx.createGain(); o.type = 'sine';
@@ -47,13 +46,13 @@ function rim(time) { const s = actx.createBufferSource(), len = 0.03, buf = actx
 const bass = (time, f, dur, vol) => tone(time, f, dur, vol || 0.32, 'triangle');
 // n = pulso dentro de la base (desde 0), time = instante del pulso, spb = segundos por pulso
 function playBase(style, n, time, spb, i) {
-  const R = BASE_ROOTS, hr = i === undefined ? null : Harm.root(i);   // hr: fundamental del acorde de este compás (si la armonía está activa)
+  const hr = Harm.root(i);   // hr: fundamental del acorde de este compás
   if (style === 'vals') {   // compás de 3: «um-pa-pa»
-    const beat = n % 3, bar = Math.floor(n / 3) % 4;
-    if (beat === 0) { kick(time); bass(time, hr || R[bar], spb * 1.2); } else { rim(time); hat(time + spb / 2); }
+    const beat = n % 3;
+    if (beat === 0) { kick(time); bass(time, hr, spb * 1.2); } else { rim(time); hat(time + spb / 2); }
     return;
   }
-  const beat = n % 4, bar = Math.floor(n / 4) % 4, r = hr || R[bar];
+  const beat = n % 4, r = hr;
   if (style === 'rock') {
     if (beat === 0 || beat === 2) kick(time); if (beat === 2) kick(time + spb / 2);
     if (beat === 1 || beat === 3) snare(time);
@@ -80,7 +79,7 @@ function playBase(style, n, time, spb, i) {
 function playBeat(i, time) {
   if (songMode || mixMode === 'off') return;   // canción del libro: el propio audio trae la cuenta atrás y el acompañamiento
   const beat = i % 4, spb = 60 / clockBpm;
-  if (i < clockLead || mixMode === 'metro') { if (mixMode === 'metro' || clockLead) click(time, beat === 0); return; }   // cuenta atrás siempre con clics
+  if (i < clockLead) { click(time, beat === 0); return; }   // cuenta atrás con clics
   playBase(baseStyle, i - clockLead, time, spb, i);
   if (i % 4 === 0 || (Harm.planned && i % 2 === 0)) Harm.pad(time, spb * (Harm.planned ? 2 : 4), i);   // con acordes fijados puede haber cambio cada 2 pulsos
 }
@@ -110,8 +109,7 @@ function beatNow() { return (actx.currentTime - outLatency() - clockT0) * clockB
 function previewMix() {
   ensureAudio(); if (mixMode === 'off') return;
   const t = actx.currentTime + 0.05, spb = 0.5;
-  if (mixMode === 'metro') { for (let i = 0; i < 4; i++) click(t + i * spb, i === 0); }
-  else { Harm.reset(); for (let i = 0; i < 4; i++) playBase(baseStyle, i, t + i * spb, spb, i); Harm.pad(t, spb * 4, 0); }
+  Harm.reset(); for (let i = 0; i < 4; i++) playBase(baseStyle, i, t + i * spb, spb, i); Harm.pad(t, spb * 4, 0);
 }
 
 // Cambia el tempo sin saltos: se mantiene la posición actual en pulsos

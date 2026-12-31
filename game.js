@@ -157,7 +157,7 @@ function startLevel(i, df) {
   }
   else if (L.rhythm) { if (L.song) { L.songNotes.forEach(s => Harm.note(s[1], parse(s[0]).midi)); if (L.chords) Harm.plan(L.chords); }   // base del juego: la armonía sigue las notas de la canción
     if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
-  else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
+  else {   // lectura: las notas cruzan el foco justo en un pulso de la base (siempre hay reloj, aunque no suene)
     if (actx || mixMode !== 'off') startClock(bpmNow(), true); else beatFb = -0.3 * bpmNow() / 60;
     nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
   }
