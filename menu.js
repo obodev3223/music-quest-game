@@ -3,7 +3,7 @@
 function glass(x, y, w, h, r, o) {
   o = o || {};
   g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = o.flat ? 0 : 18; g.shadowOffsetY = o.flat ? 0 : 6;
-  g.fillStyle = o.tint || 'rgba(12,26,40,.62)'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.restore();
+  g.fillStyle = o.tint || 'rgba(30,24,70,.62)'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.restore();
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,255,255,' + (o.hi || 0.1) + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(255,255,255,.04)');
   g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
   g.strokeStyle = o.stroke || 'rgba(212,179,94,.4)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x + .75, y + .75, w - 1.5, h - 1.5, r); g.stroke();

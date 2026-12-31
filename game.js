@@ -1,4 +1,4 @@
-// Hungry Oboe · núcleo del juego (paso 2)
+// Music Quest · núcleo del juego (paso 2)
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = cv.width, H = cv.height;
 let A4 = (function () { try { return Math.max(430, Math.min(450, +localStorage.getItem('hungry_oboe_a4') || 442)); } catch (e) { return 442; } })();   // La de referencia (Hz), se cambia en Opciones
@@ -132,7 +132,7 @@ function setPause(v) {
   v = !!v && state === 'play'; if (v === paused) return; paused = v;
   if (typeof actx !== 'undefined' && actx) { if (v) actx.suspend(); else actx.resume(); }
 }
-const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#2f6f70' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
+const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#349682' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
   .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 300 + i * 80, w: 320, h: 66 }))
   .concat(L && L.song && L.hasAudio ? [{ t: '', fn: () => Songs.toggleMode(), col: 'transparent', x: W / 2 - 160, y: 534, w: 320, h: 40 }] : [])
   .concat(L && L.song && !Songs.original(L) ? [{ t: '− 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) - 5), col: '#3a4a56', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+ 5 %', fn: () => Songs.setTempo(L, Songs.tempo(L) + 5), col: '#3a4a56', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : [])
@@ -426,7 +426,7 @@ function draw() {
   if (state === 'ach') { drawAch(); drawVersion(); return; }
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
-  if (state === 'viz') { Viz.full(20); g.fillStyle = '#1f3442'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
+  if (state === 'viz') { Viz.full(20); g.fillStyle = '#2d2358'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
   if (state === 'mic') { MicTest.draw(frameDt); drawVersion(); return; }
   if (state === 'tut') { Tut.draw(frameDt); drawVersion(); return; }
   if (state === 'intro') { Intro.draw(frameDt); drawVersion(); return; }
@@ -486,7 +486,7 @@ function draw() {
 let winBest = 0;
 function endButtons() {
   const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 280, gap = 24;
-  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx, diff), col: '#2f6f70' }];
+  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx, diff), col: '#349682' }];
   if (state === 'win' && diff < 3) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#8a6d2f' });
   if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f7f88' });
   list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3a4a56' });
