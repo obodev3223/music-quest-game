@@ -33,7 +33,7 @@ jobs:
       - name: Preparar sitio (solo archivos del juego)
         run: |
           mkdir _site
-          cp index.html audio-test.html *.js _site/
+          cp index.html audio-test.html manifest.webmanifest *.js _site/
           cp -r demos _site/demos
           cp -r songs _site/songs   # canciones (notas y acordes en json; sin audio)
           cp -r admin _site/admin   # panel de profesor (sin claves ni PDFs: la clave se escribe en el dispositivo)

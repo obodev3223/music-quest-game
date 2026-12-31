@@ -1,0 +1,12 @@
+{
+  "name": "Music Quest",
+  "short_name": "Music Quest",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0a1420",
+  "theme_color": "#2a2262",
+  "icons": [{ "src": "assets/menu/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
