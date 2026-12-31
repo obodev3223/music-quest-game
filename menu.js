@@ -55,6 +55,7 @@ const Menu = (function () {
     if (msgT > 0) msgT -= dt;
     btns = []; pads = [];
     const pr = progress(), N = LEVELS.length;
+    if (IslaMap.ready()) IslaMap.draw(pos, sel, pads, pr, N, unlocked); else {
     // estanque
     g.save(); g.shadowColor = 'rgba(0,40,70,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 10;
     const wg = g.createLinearGradient(0, 225, 0, 580); wg.addColorStop(0, 'rgba(47,111,122,.75)'); wg.addColorStop(1, 'rgba(16,48,58,.9)');
@@ -78,12 +79,13 @@ const Menu = (function () {
       g.globalAlpha = 1;
       pads.push({ i, x: p.x, y: p.y, r: r });
     }
+    }
     // pato que señala el nivel actual
-    const c = padPos(sel), cp = padPos(pos), s0 = 1 - Math.min(1, Math.abs(sel - pos)) * 0.4;
-    spiritKind = 4; drawDuck(cp.x, cp.y - 72 * s0 + Math.sin(t * 3) * 5, 1.25 * s0 + 0.2, 1, null, t * 9);
+    if (IslaMap.ready()) PX.mapa(IslaMap.lena(sel)); else { const c = padPos(sel), cp = padPos(pos), s0 = 1 - Math.min(1, Math.abs(sel - pos)) * 0.4;
+    spiritKind = 4; drawDuck(cp.x, cp.y - 72 * s0 + Math.sin(t * 3) * 5, 1.25 * s0 + 0.2, 1, null, t * 9); }
     // título y datos del nivel
     spiritKind = 5; drawDuck(468, 50, 1.05, 1, null, t * 6);
-    txt('Hungry Oboe', 700, 76, 60, 800);
+    txt('Music Quest', 700, 76, 60, 800);
     const df = diffFor(sel), lv = levelFor(LEVELS[sel], df), res = record(sel, df);
     glass(240, 112, 800, 92, 28);
     txt('Nivel ' + (sel + 1) + ' · ' + lv.name, 640, 150, 32, 800);
@@ -100,7 +102,7 @@ const Menu = (function () {
     btn(980, 606, 60, 60, '▶', () => go(sel + 1), { size: 26 });
     btn(330, 602, 620, 68, unlocked(sel) ? '▶  Jugar nivel ' + (sel + 1) : '🔒 Nivel bloqueado', () => play(sel), { on: unlocked(sel), size: 30, weight: 800 });
     if (msgT > 0) { glass(440, 540, 400, 44, 22, { tint: 'rgba(150,60,55,.8)' }); txt(msg, 640, 570, 20, 700); }
-    else txt('Desliza o usa ◀ ▶ para moverte por el estanque', 640, 696, 16, 600, 'rgba(255,255,255,.85)');
+    else txt('Desliza o usa ◀ ▶ para moverte por la isla', 640, 696, 16, 600, 'rgba(255,255,255,.85)');
   }
   function go(i) { sel = clampI(i); }
   // ---- Opciones ----
