@@ -118,7 +118,7 @@ const Tut = (function () {
       if (c.id === 'pulse') pulseRow(c);
       const col = c.good ? '#7fd8be' : c.near ? '#e0bd62' : '#f4efe0';
       g.globalAlpha = Math.max(0.15, a); drawNote(noteX, y, col, n.step, true, n.acc, true);
-      drawDuck(noteX, DUCK_Y + Math.sin(t * 2 + step) * 6, 1, -1, c.good ? '#7fd8be' : c.near ? '#e0bd62' : null, t * 12); g.globalAlpha = 1;
+      spiritKind = kindOf(parse(c.note).step); drawDuck(noteX, DUCK_Y + Math.sin(t * 2 + step) * 6, 1, -1, c.good ? '#7fd8be' : c.near ? '#e0bd62' : null, t * 12); g.globalAlpha = 1;
       if (noteX <= ZONE_X1) {   // barra de mantener la nota
         const need = c.id === 'pulse' ? PULSE_NEED : c.id === 'tune' ? 0.7 : HOLD;
         g.fillStyle = '#ffffff30'; g.fillRect(noteX - 40, y - 100, 80, 9); g.fillStyle = '#7fd8be'; g.fillRect(noteX - 40, y - 100, 80 * Math.min(1, ok / need), 9);
