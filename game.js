@@ -99,8 +99,9 @@ async function startMic(deviceId) {
 const KEY = 'music_quest_v1';
 function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, last: '' }; } catch (e) { return { students: {}, last: '' }; } }
 function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
-// El progreso se guarda por nivel «regular» (nº de niveles normales antes) y por canción (s:id), no por posición: así se pueden colocar canciones entre los niveles sin mover las estrellas.
-function lvKey(i) { const l = LEVELS[i]; return l && l.song ? 's:' + l.songId : LEVELS.slice(0, i).filter(x => !x.song).length; }
+// El progreso se guarda por hueco («zona.nivel»), no por posición ni por canción: se puede cambiar la canción de un nivel sin perder las estrellas.
+// Los niveles provisionales conservan su clave numérica de siempre y las canciones sin nivel, la suya (s:id).
+function lvKey(i) { const l = LEVELS[i]; return !l ? 'none' : l.reg !== undefined ? String(l.reg) : l.zone === ZONA_EXTRA ? 's:' + l.songId : l.zone + '.' + l.n; }
 function progress() { const d = db(), raw = (d.students[student] || { levels: {} }).levels, num = k => typeof k === 'string' && /^\d+$/.test(k);
   return new Proxy(raw, { get: (t, k) => num(k) ? t[lvKey(+k)] : t[k], set: (t, k, v) => { t[num(k) ? lvKey(+k) : k] = v; return true; } }); }
 function record(i, df) { const r = progress()[i]; return (df === 1 ? r : r && r.d && r.d[df]) || { stars: 0, best: 0 }; }
@@ -112,9 +113,10 @@ function saveResult(i, stars, sc) {
   rec.stars = Math.max(rec.stars, stars); rec.best = Math.max(rec.best, sc);
   d.last = student; saveDb(d);
 }
-function unlocked(i) { return i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
+// Un nivel se abre al superar el anterior; si se añaden niveles nuevos antes, lo ya alcanzado no se vuelve a cerrar
+function unlocked(i) { if (i === 0) return true; const pr = progress(); for (let k = i - 1; k < LEVELS.length; k++) if ((pr[k] || { stars: 0 }).stars >= 1) return true; return false; }
 // Cada dificultad se desbloquea al completar la anterior en ese nivel
-function unlockedDiff(i, df) { return df === 1 || record(i, df - 1).stars >= 1; }
+function unlockedDiff(i, df) { return df === 1 || df <= diffsOf(LEVELS[i]) && record(i, df - 1).stars >= 1; }
 const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
@@ -136,7 +138,7 @@ function drawPause() {
   for (const b of pauseBtns()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
   g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 705);
   if (L && L.song && L.hasAudio) { const b = { t: '🎵 Música: ' + (Songs.original(L) ? 'audio original' : 'la del juego'), fn: () => Songs.toggleMode(), col: '#3d3478', x: W / 2 - 160, y: 534, w: 320, h: 40 }; g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(b.t, W / 2, b.y + 28); g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; }
-  if (L && L.song && !Songs.original(L)) { g.fillText('Tempo: ' + Songs.tempo(L) + ' % (' + Math.round(LEVELS[levelIdx].bpm * Songs.tempo(L) / 100) + ' pulsos/min) · notas y base a la vez', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarlo', W / 2, 678); }
+  if (L && L.song && !Songs.original(L)) { g.fillText('Tempo: ' + Songs.tempo(L) + ' % (' + Math.round(L.srcBpm * Songs.tempo(L) / 100) + ' pulsos/min) · notas y base a la vez', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarlo', W / 2, 678); }
   if (L && L.song && Songs.original(L)) { g.fillText('Sincronía del audio: ' + (Songs.adj(L.songId) >= 0 ? '+' : '') + Songs.adj(L.songId).toFixed(2).replace('.', ',') + ' s (+ = la música suena más tarde)', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarla', W / 2, 678); }
 }
 function startLevel(i, df) {
@@ -409,12 +411,16 @@ function drawBins() {
     g.fillText(b.label + ' · ' + b.count + ' / ' + need(b), x, cy + ry + 44); g.shadowBlur = 0;
   });
 }
+function zoneDone() {   // parte superada (0-1) de la zona del nivel actual
+  const z = LEVELS[levelIdx] && LEVELS[levelIdx].zone, pr = progress(); let n = 0, ok = 0;
+  LEVELS.forEach((l, i) => { if (l.zone === z) { n++; if ((pr[i] || { stars: 0 }).stars >= 1) ok++; } }); return n ? ok / n : 0;
+}
 function draw() {
   g.clearRect(0, 0, W, H);
   if (TAPS[state]) { PX.show(false); ({ splash: Splash.draw, intro: Intro.draw, who: drawWho, create: drawCreate })[state](); drawVersion(); return; }   // tapa toda la pantalla: PixiJS descansa
   PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
-  PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
+  PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * zoneDone() : 0);
   if (state === 'play' && L) PX.grow(L.lives ? misses / L.lives : Math.min(1, misses / 8));
   g.textAlign = 'center';
   if (state === 'ach') { drawAch(); drawVersion(); return; }
@@ -425,7 +431,7 @@ function draw() {
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawSpirits(); drawBins();
-  g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name + (diff > 1 ? ' · ' + DIFF_NAMES[diff] : ''), 24, 40);
+  g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(lvTitle(LEVELS[levelIdx]) + ' · ' + L.name + (diff > 1 ? ' · ' + DIFF_NAMES[diff] : ''), 24, 40, 540);   // 540 = sin pisar el botón Menú
   g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
   { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px Nunito, system-ui, sans-serif'; g.fillStyle = lv >= 0 && lv <= 2 ? '#d9534f' : '#d9776f'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px Nunito, system-ui, sans-serif'; }
   if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
@@ -479,7 +485,7 @@ let winBest = 0;
 function endButtons() {
   const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 280, gap = 24;
   const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx, diff), col: '#349682' }];
-  if (state === 'win' && diff < 3) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#9a7a2f' });
+  if (state === 'win' && diff < diffsOf(LEVELS[levelIdx])) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#9a7a2f' });
   if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f9a92' });
   list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3d3478' });
   const x0 = (W - (list.length * w + (list.length - 1) * gap)) / 2;

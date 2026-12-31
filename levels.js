@@ -15,8 +15,11 @@ const DEFAULT_LEVELS = [
   { name: 'Ritmo con más notas',    notes: ['A4', 'B4', 'C5', 'D5'],       perNote: 4, tol: 25, hold: 0, speed: 0, spawn: 0, rhythm: true, bpm: 72, figs: [1, 1, 2], cover: 0.65, gap: 0, lives: 6 },
 ];
 
-let LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
-// Canciones importadas (songs.js): se añaden al final al arrancar y nunca se guardan con los niveles.
+// Niveles provisionales: ocupan la zona 1 hasta que el panel de profesor asigna una canción a ese hueco (Songs.load). reg = clave de su progreso guardado.
+let LEVELS = DEFAULT_LEVELS.map((l, i) => Object.assign(JSON.parse(JSON.stringify(l)), { zone: 1, n: i + 1, reg: i }));
+// Título de un nivel: «Zona 1 · Nivel 3»
+const lvTitle = l => l.zone === 0 ? 'Tutorial ' + l.n : l.zone === ZONA_EXTRA ? 'Canción extra ' + l.n : 'Zona ' + l.zone + ' · Nivel ' + l.n;
+const diffsOf = l => ZONAS[l.zone] ? ZONAS[l.zone].diffs : 3;
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
 // clouds = nubes que tapan la derecha del pentagrama (en el nivel: las de la base; en una dificultad: nubes extra)
@@ -27,10 +30,11 @@ const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
 function levelFor(l, d) {
-  if (l.song && d === 1) return Object.assign({}, l, { bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
+  const alt = d > 1 && l.alt && l.alt[d]; if (alt) return Object.assign(levelFor(alt, 1), { zone: l.zone, n: l.n });   // esta dificultad tiene su propia canción: suena tal cual, sin ajustes
+  if (l.song && d === 1) return Object.assign({}, l, { srcBpm: l.bpm, bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.song) r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100;
+  if (l.song) { r.srcBpm = l.bpm; r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100; }
   else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;

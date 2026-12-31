@@ -3,7 +3,8 @@
 Abrir `…/admin/` en la web del juego. Pide una clave de GitHub una vez; en otros dispositivos se pasa con el botón «Conectar otro dispositivo» (QR).
 
 - **Clave**: GitHub › Settings › Developer settings › Fine-grained tokens › solo el repo `music-quest-game`, permiso *Contents: Read and write*.
-- Añadir (.json o «Nueva»), borrar, reordenar (el orden = nivel de canción), ocultar, editar notas y acordes.
+- Añadir (.json o «Nueva»), borrar, ocultar, editar notas y acordes.
+- **Niveles**: por zona, cada nivel tiene un hueco por dificultad (Base, Afianzar, Dominio); se elige la canción en la lista o se arrastra. Se guarda en `songs/index.json` como `{ "file": "x.json", "slots": ["1.3.2"] }` (zona 1, nivel 3, Afianzar; zona 0 = tutorial). Zonas, niveles y notas nuevas: `zonas.js`.
 - «Publicar cambios» hace un commit en la rama indicada (por defecto `main`); el juego lee `songs/index.json` en cada carga.
 - **PDF y MP3**: se guardan solo en el dispositivo (IndexedDB), nunca se suben. El MP3 de cada canción lo usa el juego en ese mismo dispositivo. No pongas PDF ni claves en este repo (es público).
 
