@@ -33,7 +33,7 @@ const Intro = (function () {
   }
   function draw() {
     const sc = SCENES[i], fade = Math.min(1, st / 0.8);
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sc.bg[0]); gr.addColorStop(1, sc.bg[1]); if (!PX.on()) { g.fillStyle = gr; g.fillRect(0, 0, W, H); } else { g.fillStyle = 'rgba(4,8,12,' + (i < 3 ? 0.55 : 0.2) + ')'; g.fillRect(0, 0, W, H); }
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sc.bg[0]); gr.addColorStop(1, sc.bg[1]); if (!PX.on() || i < 3) { g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     g.textAlign = 'center';
     if (i === 0) island(0.5 * fade, '#3a444c');
     if (i === 1) { island(0.6, '#4a5a60'); g.strokeStyle = 'rgba(160,190,200,.5)'; g.lineWidth = 5; g.beginPath(); g.moveTo(560, 330); g.bezierCurveTo(620, 360, 680, 320, 760, 380); g.stroke();
