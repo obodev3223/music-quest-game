@@ -25,8 +25,8 @@ jobs:
         run: |
           if [ -n "$ASSETS_TOKEN" ]; then
             git clone --depth 1 --filter=blob:none --sparse "https://x-access-token:${ASSETS_TOKEN}@github.com/obodev3223/music-quest-assets.git" _assets
-            (cd _assets && git sparse-checkout set export/sprites export/fondos export/gemas export/intro export/mapa)
-            mkdir -p assets/sprites assets/fondos assets/gemas assets/intro assets/mapa && cp _assets/export/sprites/* assets/sprites/ && cp _assets/export/fondos/fondo_aguas*.jpg assets/fondos/ 2>/dev/null; cp _assets/export/gemas/*.png assets/gemas/ 2>/dev/null; cp _assets/export/intro/* assets/intro/ 2>/dev/null; cp _assets/export/mapa/* assets/mapa/ 2>/dev/null; rm -rf _assets
+            (cd _assets && git sparse-checkout set export/sprites export/fondos export/gemas export/intro export/mapa export/menu)
+            mkdir -p assets/sprites assets/fondos assets/gemas assets/intro assets/mapa assets/menu && cp _assets/export/sprites/* assets/sprites/ && cp _assets/export/fondos/fondo_aguas*.jpg assets/fondos/ 2>/dev/null; cp _assets/export/gemas/*.png assets/gemas/ 2>/dev/null; cp _assets/export/intro/* assets/intro/ 2>/dev/null; cp _assets/export/mapa/* assets/mapa/ 2>/dev/null; cp _assets/export/menu/* assets/menu/ 2>/dev/null; rm -rf _assets
           else
             echo "Sin ASSETS_TOKEN: se despliega sin sprites"
           fi
