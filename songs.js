@@ -28,7 +28,10 @@ const Songs = (function () {
     let o = 4 + hl; return head.songs.map(s => { const audio = plain.slice(o, o + s.size).buffer; o += s.size; return { id: slug(s.json.name), json: s.json, audio, mime: s.mime }; });
   }
   async function store(recs) {
-    for (const rec of recs) { await tx('readwrite', s => s.put(rec)); delete bufs[rec.id]; const l = levelOf(rec), k = LEVELS.findIndex(x => x.songId === rec.id); if (k >= 0) LEVELS[k] = l; else LEVELS.push(l); }
+    for (const rec of recs) {
+      const old = await tx('readonly', s => s.get(rec.id));   // el paquete de clase no trae el mp3: si este dispositivo ya lo tiene (importado), se conserva
+      if (old && old.audio && old.audio.byteLength && !(rec.audio && rec.audio.byteLength)) { rec.audio = old.audio; rec.mime = old.mime; }
+      await tx('readwrite', s => s.put(rec)); delete bufs[rec.id]; const l = levelOf(rec), k = LEVELS.findIndex(x => x.songId === rec.id); if (k >= 0) LEVELS[k] = l; else LEVELS.push(l); }
     return recs.length;
   }
   const fetchPack = () => fetch('songs/pack.enc', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('No hay canciones publicadas.'); return r.arrayBuffer(); });
