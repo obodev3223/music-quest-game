@@ -113,7 +113,7 @@ const Msg = (function () {
         const k = n.bin.label, c = missBy[k] = (missBy[k] || 0) + 1;
         if (c >= 2 && c % 2 === 0 && lives > 1) {
           const off = n.centsN > 0 ? Math.round(n.centsSum / n.centsN) : 0;
-          say('💡 Lena: ' + (n.centsN > 0 ? 'tu ' + k + ' sonaba a ' + off + ' cents. ¡Afina despacio y mira la aguja!' : 'no oigo tu ' + k + '. Sopla más firme y con aire constante'), '#4f9d84', 3, 3.6, 'happy');
+          say('💡 Lena: ' + (n.centsN > 0 ? 'tu ' + k + ' no estaba afinada. ¡Despacio, mira el cristal y busca el verde!' : 'no oigo tu ' + k + '. Sopla más firme y con aire constante'), '#4f9d84', 3, 3.6, 'happy');
           return;
         }
       }
@@ -128,10 +128,6 @@ const Msg = (function () {
       if (cur) {
         const k = Math.min(1, cur.t / 0.35), fade = cur.t > cur.dur - 0.3 ? Math.max(0, (cur.dur - cur.t) / 0.3) : 1;
         g.save(); g.globalAlpha = fade; bubble(cur.text, cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;
-      } else if (n) {   // la nota que suena
-        bubbleK = Math.min(1, bubbleK + dt * 6); const c = Math.abs(n.cents), tol = L ? L.tol : 20, col = c <= tol ? '#4f9d84' : c <= tol * 2 ? '#c9a552' : '#b04a4a';
-        const hint = c <= tol ? '¡afinada!' : n.cents > 0 ? 'un poco alta ↓' : 'un poco baja ↑';
-        bubble('♪ ' + NOTE_NAMES[n.midi % 12] + (Math.floor(n.midi / 12) - 1) + '  ·  ' + (n.cents > 0 ? '+' : '') + Math.round(n.cents) + ' cents · ' + hint, col, bubbleK, true);
       } else bubbleK = 0;
     }
   };

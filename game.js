@@ -19,7 +19,21 @@ const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // l
 // Altura ≈ 7,4 intervalos del pentagrama; la espiral (glifo y=CLEF_G) cae sobre la 2.ª línea (Sol).
 const CLEF_PATH = new Path2D('M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z');
 const CLEF_SCALE = 7.4 * LINE_GAP / 1191, CLEF_G = 150, CLEF_CX = 330;
-function drawClef(g) { g.save(); g.translate(STAFF_X0 + 52, STAFF_BOTTOM - LINE_GAP); g.scale(CLEF_SCALE, -CLEF_SCALE); g.translate(-CLEF_CX, -CLEF_G); g.fillStyle = '#e9e2cf'; g.fill(CLEF_PATH); g.restore(); }
+function drawClef(g) {   // clave de Sol «élfica»: relleno dorado-menta con brillo, hojas en las puntas, y una gema de Sol en la espiral
+  const gx = STAFF_X0 + 52, gy = STAFF_BOTTOM - LINE_GAP;
+  g.save(); g.translate(gx, gy); g.scale(CLEF_SCALE, -CLEF_SCALE); g.translate(-CLEF_CX, -CLEF_G);
+  const gr = g.createLinearGradient(0, -300, 0, 1000); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(0.5, '#e9d28a'); gr.addColorStop(1, '#7fe8cc');
+  g.shadowColor = 'rgba(127,232,204,.55)'; g.shadowBlur = 22; g.fillStyle = gr; g.fill(CLEF_PATH); g.shadowBlur = 0;
+  g.lineWidth = 7; g.strokeStyle = 'rgba(70,46,110,.75)'; g.stroke(CLEF_PATH);
+  g.restore();
+  // hojas élficas (curvas) en la punta alta y en la base
+  const leaf = (x, y, ang, s, c1, c2) => { g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s); const lg = g.createLinearGradient(0, -12, 0, 12); lg.addColorStop(0, c1); lg.addColorStop(1, c2); g.fillStyle = lg; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(10, -16, 32, -14, 44, 0); g.bezierCurveTo(32, 14, 10, 16, 0, 0); g.fill(); g.strokeStyle = 'rgba(40,70,60,.7)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(2, 0); g.lineTo(40, 0); g.stroke(); g.restore(); };
+  const top = gy - 3.7 * LINE_GAP - 4, bot = gy + 3.3 * LINE_GAP;
+  leaf(gx + 10, top + 12, -0.5, 0.7, '#bff5df', '#4cc3a0'); leaf(gx + 6, top + 26, -1.0, 0.55, '#d8ffe9', '#5fd0a8'); leaf(gx - 8, top + 20, Math.PI + 0.7, 0.5, '#bff5df', '#4cc3a0');
+  leaf(gx - 6, bot - 8, Math.PI + 0.4, 0.62, '#bff5df', '#4cc3a0'); leaf(gx + 8, bot - 4, -0.1, 0.5, '#d8ffe9', '#5fd0a8');
+  // gema dorada de Sol en el centro de la espiral
+  const pu = 1 + Math.sin(t * 3) * 0.08; g.save(); g.translate(gx, gy); g.scale(pu, pu); g.shadowColor = '#ffd36b'; g.shadowBlur = 16; g.fillStyle = '#ffd36b'; g.beginPath(); g.moveTo(0, -8); g.lineTo(7, 0); g.lineTo(0, 9); g.lineTo(-7, 0); g.closePath(); g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(0, -8); g.lineTo(3, -1); g.lineTo(-3, -1); g.closePath(); g.fill(); g.restore();
+}
 const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
 const MONSTER_X = 110, ZONE_X0 = 280, ZONE_X1 = 420;   // zona de acierto: a la derecha de la clave de Sol
 const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
@@ -470,7 +484,7 @@ function draw() {
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#e8d9b0'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
-  Viz.strip(150, 64, STAFF_X1 - STAFF_X0 - 20, 66, L.tol);
+  Viz.orb(300, 62, 730, L.tol); PX.lena([205, 205, 124]);
   if (state === 'lose') {
     g.fillStyle = 'rgba(14,10,38,.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = 'bold 60px Nunito, system-ui, sans-serif'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);

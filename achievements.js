@@ -38,9 +38,9 @@ const ACH = [
   { id: 'streak10', icon: '🔥', name: 'Llama viva', desc: '15 notas seguidas sin fallar', t: () => S.bestStreak >= 15 },
   { id: 'streak25', icon: '☄️', name: 'Cometa de energía', desc: '40 notas seguidas sin fallar', t: () => S.bestStreak >= 40 },
   // Afinación
-  { id: 'perfect1', icon: '🎯', name: 'Nota clavada', desc: '10 notas con menos de 5 cents de desviación', t: () => S.perfect >= 10 },
-  { id: 'perfect25', icon: '🔔', name: 'Afinación de cristal', desc: '100 notas clavadas (menos de 5 cents)', t: () => S.perfect >= 100 },
-  { id: 'tight_level', icon: '👂', name: 'Oído de mago', desc: 'Nivel completado con margen de ±20 cents', t: () => S.f.tight },
+  { id: 'perfect1', icon: '🎯', name: 'Nota clavada', desc: '10 notas perfectamente afinadas', t: () => S.perfect >= 10 },
+  { id: 'perfect25', icon: '🔔', name: 'Afinación de cristal', desc: '100 notas perfectamente afinadas', t: () => S.perfect >= 100 },
+  { id: 'tight_level', icon: '👂', name: 'Oído de mago', desc: 'Nivel completado con el margen de afinación estrecho', t: () => S.f.tight },
   { id: 'hits100', icon: '✨', name: 'Chispas a raudales', desc: 'Acierta 250 notas en total', t: () => S.hits >= 250 },
   { id: 'hits500', icon: '🎼', name: 'Mil chispas', desc: 'Acierta 1000 notas en total', t: () => S.hits >= 1000 },
   // Rapidez
