@@ -133,12 +133,16 @@ function setPause(v) {
   if (typeof actx !== 'undefined' && actx) { if (v) actx.suspend(); else actx.resume(); }
 }
 const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#2f6f70' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
-  .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 330 + i * 90, w: 320, h: 70 }));
+  .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 300 + i * 80, w: 320, h: 66 }))
+  .concat(L && L.song && L.hasAudio ? [{ t: '', fn: () => Songs.toggleMode(), col: 'transparent', x: W / 2 - 160, y: 534, w: 320, h: 40 }] : [])
+  .concat(L && L.song && Songs.original(L) ? [{ t: '◀ −0,05 s', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) - 0.05), col: '#3a4a56', x: W / 2 - 160, y: 584, w: 150, h: 46 }, { t: '+0,05 s ▶', fn: () => Songs.setAdj(L.songId, Songs.adj(L.songId) + 0.05), col: '#3a4a56', x: W / 2 + 10, y: 584, w: 150, h: 46 }] : []);
 function drawPause() {
   g.fillStyle = 'rgba(6,14,24,.72)'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4efe0'; g.textAlign = 'center';
   g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('Pausa', W / 2, 250);
   for (const b of pauseBtns()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
-  g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 620);
+  g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 705);
+  if (L && L.song && L.hasAudio) { const b = { t: '🎵 Música: ' + (Songs.original(L) ? 'audio original' : 'la del juego'), fn: () => Songs.toggleMode(), col: '#3a4a56', x: W / 2 - 160, y: 534, w: 320, h: 40 }; g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(b.t, W / 2, b.y + 28); g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; }
+  if (L && L.song && Songs.original(L)) { g.fillText('Sincronía del audio: ' + (Songs.adj(L.songId) >= 0 ? '+' : '') + Songs.adj(L.songId).toFixed(2).replace('.', ',') + ' s (+ = la música suena más tarde)', W / 2, 655); g.fillText('Pulsa Reiniciar para aplicarla', W / 2, 678); }
 }
 function startLevel(i, df) {
   ensureStudent(); touchProfile();
@@ -148,7 +152,16 @@ function startLevel(i, df) {
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset(); Harm.reset();
   baseStyle = baseFor(L, i);
-  if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
+  songIdx = 0; waitSong = false; stopSong();
+  if (L.song && Songs.original(L)) {   // canción con su audio original: espera a decodificar el audio y arranca reloj + audio a la vez
+    ensureAudio(); waitSong = true; const mine = L;
+    Songs.buffer(L.songId).catch(() => null).then(buf => {
+      if (L !== mine || state !== 'play') return; waitSong = false; startClock(mine.bpm);
+      if (buf) startSong(buf, mine.audioStart - Songs.adj(mine.songId));
+    });
+  }
+  else if (L.rhythm) { if (L.song) { L.songNotes.forEach(s => Harm.note(s[1], parse(s[0]).midi)); if (L.chords) Harm.plan(L.chords); }   // base del juego: la armonía sigue las notas de la canción
+    if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
     if (actx || mixMode !== 'off') startClock(bpmNow(), true); else beatFb = -0.3 * bpmNow() / 60;
     nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
@@ -168,6 +181,7 @@ function bump() {
   if (actx && clockTimer) setClockBpm(bpmNow());
 }
 const rnd2 = v => Math.round(v * 100) / 100;
+let songIdx = 0, waitSong = false;
 let spawnT = 0, nowBeat = 0, nextOnset = 4, beatFb = 0, nextArr = 0;
 function remaining(b) { return L.perNote - b.count - notes.filter(n => n.bin === b).length - flying.filter(n => n.bin === b).length; }
 function spawn() {
@@ -199,10 +213,17 @@ function spawnR() {
   notes.push({ bin: b, onset: nextOnset, d, onTune: 0, resolved: false, failed: false, x: W + 60, done: false });
   nextOnset += d + (L.gap || 0); return true;
 }
+function spawnSong() {   // notas de la canción en su pulso exacto (nunca al azar)
+  const s = L.songNotes[songIdx]; if (!s) return false;
+  const ahead = (W + 60 - LINE_X) / PPB; if (s[1] - nowBeat >= ahead) return false;
+  const b = bins.find(x => x.id === s[0]) || bins[0];
+  notes.push({ bin: b, onset: s[1], d: s[2], onTune: 0, resolved: false, failed: false, x: W + 60, done: false }); songIdx++; return true;
+}
 function updateRhythm(dt) {
+  if (waitSong) return;
   if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * bpmNow() / 60; nowBeat = beatFb; }
   const ahead = (W + 60 - LINE_X) / PPB;
-  while (nextOnset - nowBeat < ahead && spawnR());
+  if (L.song) { while (spawnSong()); } else while (nextOnset - nowBeat < ahead && spawnR());
   const p = currentPitch(), spb = 60 / bpmNow();
   for (const n of notes) {
     n.x = LINE_X + (n.onset - nowBeat) * PPB;
@@ -226,7 +247,7 @@ function updateRhythm(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && (L.song ? songIdx >= L.songNotes.length && !notes.length && !flying.length : bins.every(b => b.count >= L.perNote))) { state = 'win'; PX.react('win'); FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -556,4 +577,5 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && state 
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); else openCreate(); }
+Songs.load();
 requestAnimationFrame(frame);
