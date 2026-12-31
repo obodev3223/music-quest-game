@@ -37,7 +37,6 @@ const Menu = (function () {
   function play(i) {
     if (!student) { openCreate(); return; }
     if (!unlocked(i)) { msg = 'Primero supera el nivel ' + i + ' 🔒'; msgT = 2; return; }
-    if (!Intro.seen()) { Intro.begin(() => { if (!Tut.seen()) Tut.begin(() => startLevel(i, diffFor(i))); else startLevel(i, diffFor(i)); }); return; }   // primera vez: introducción y tutorial
     if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i))); return; }   // primera vez: tutorial antes del nivel
     startLevel(i, diffFor(i));
   }
@@ -87,8 +86,8 @@ const Menu = (function () {
     // selector de dificultad
     [1, 2, 3].forEach((d, i) => btn(340 + i * 205, 210, 190, 44, (!unlockedDiff(sel, d) ? '🔒 ' : record(sel, d).stars ? '✓ ' : '') + DIFF_NAMES[d], () => pickDiff(d), { on: d === df, size: 20 }));
     // barra superior
-    const av = student ? avatarOf(student) : null;
-    btn(24, 22, 220, 54, (av ? av.e + ' ' : '👤 ') + (student || 'Crear perfil'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'profile'; }, { size: 22 });
+    btn(24, 22, 220, 54, (student ? '      ' : '👤 ') + (student.length > 10 ? student.slice(0, 9) + '…' : student || 'Crear perfil'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'profile'; }, { size: 22 });
+    if (student) portrait(54, 49, 22, student);
     btn(256, 22, 150, 54, '🏆 ' + (student && S && loadedFor === student ? achCount() + '/' + ACH.length : 'Hazañas'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'ach'; }, { size: 22 });
     btn(W - 24 - 170, 22, 170, 54, '⚙ Opciones', () => { state = 'options'; }, { size: 22 });
     // controles

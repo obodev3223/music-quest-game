@@ -411,19 +411,17 @@ function drawBins() {
 }
 function draw() {
   g.clearRect(0, 0, W, H);
-  if (state === 'splash') { PX.show(false); Splash.draw(); drawVersion(); return; }   // tapa toda la pantalla: PixiJS descansa
-  PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : state === 'intro' ? 'intro' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
+  if (TAPS[state]) { PX.show(false); ({ splash: Splash.draw, intro: Intro.draw, who: drawWho, create: drawCreate })[state](); drawVersion(); return; }   // tapa toda la pantalla: PixiJS descansa
+  PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
   PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
   if (state === 'play' && L) PX.grow(L.lives ? misses / L.lives : Math.min(1, misses / 8));
   g.textAlign = 'center';
   if (state === 'ach') { drawAch(); drawVersion(); return; }
-  if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
   if (state === 'viz') { Viz.full(20); g.fillStyle = '#2d2358'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
   if (state === 'mic') { MicTest.draw(frameDt); drawVersion(); return; }
   if (state === 'tut') { Tut.draw(frameDt); drawVersion(); return; }
-  if (state === 'intro') { Intro.draw(frameDt); drawVersion(); return; }
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawSpirits(); drawBins();
@@ -503,7 +501,7 @@ function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillSt
 function placeUI() {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
   if (newName.style.display !== 'none') {
-    Object.assign(newName.style, { left: (ox + 440 * k) + 'px', top: (oy + 112 * k) + 'px', width: (400 * k) + 'px', height: (54 * k) + 'px', fontSize: (26 * k) + 'px' });
+    Object.assign(newName.style, { left: (ox + NAME_BOX.x * k) + 'px', top: (oy + NAME_BOX.y * k) + 'px', width: (NAME_BOX.w * k) + 'px', height: (NAME_BOX.h * k) + 'px', fontSize: (26 * k) + 'px' });
   }
 }
 let frameDt = 0.016;
@@ -527,29 +525,28 @@ function canvasPoint(e) {
 }
 cv.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
-  if (state === 'splash') { tapFrom = 'splash'; return; }   // se atiende al levantar el dedo (y sin pedir aún el micrófono)
+  if (TAPS[state]) { tapFrom = state; return; }   // se atiende al levantar el dedo (y sin pedir aún el micrófono)
   if (paused) { for (const b of pauseBtns()) if (hit(b, p)) { SFX.tick(); b.fn(); break; } return; }
   if (state === 'menu' || state === 'options') Menu.down(p);
   ensureAudio();
-  if (!micOn && !micTried && state !== 'mic') { micTried = true; await startMic(); }
+  if (!micOn && !micTried && state !== 'mic') { const from = state; micTried = true; await startMic(); if (state !== from) return; }   // si al responder al permiso ya hay otra pantalla, el toque no es para ella
   if (state === 'menu' || state === 'options') { /* gestionado por Menu (down/up) */  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
   else if (state === 'mic') MicTest.click(p);
   else if (state === 'tut') Tut.click(p);
-  else if (state === 'intro') Intro.click(p);
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
   else if (state === 'ach') { if (hit(achBack, p)) { if (profileFrom) { profileFrom = false; state = 'profile'; } else toMenu(); } }
   else if (state === 'profile') profileClick(p);
-  else if (state === 'create') createClick(p);
 });
 cv.addEventListener('pointermove', e => Menu.move(canvasPoint(e)));
 let tapFrom = '';
-cv.addEventListener('pointerup', e => { const from = tapFrom; tapFrom = ''; if (from === 'splash') { if (state === 'splash') Splash.tap(canvasPoint(e)); return; } Menu.up(canvasPoint(e)); });
+const TAPS = { splash: p => Splash.tap(p), intro: p => Intro.tap(p), who: p => whoTap(p), create: p => createClick(p) };   // pantallas de inicio
+cv.addEventListener('pointerup', e => { const from = tapFrom; tapFrom = ''; if (from) { if (state === from) TAPS[from](canvasPoint(e)); return; } Menu.up(canvasPoint(e)); });
 cv.addEventListener('pointercancel', () => { tapFrom = ''; Menu.up({ x: -999, y: -999 }); });
-addEventListener('keydown', e => { if (state === 'splash') { Splash.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
-document.addEventListener('visibilitychange', () => { if (state === 'splash') { Splash.hidden(document.hidden); return; } if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
+addEventListener('keydown', e => { if (state === 'splash') { Splash.key(e); return; } if (state === 'intro') { Intro.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
+document.addEventListener('visibilitychange', () => { if (TAPS[state]) { Splash.hidden(document.hidden); return; } if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); }
-Splash.begin(() => { if (student) toMenu(); else openCreate(); });
+Splash.begin(() => { if (recentStudent()) openWho(); else newPlayer(); });
 Songs.load();
 requestAnimationFrame(frame);
