@@ -128,10 +128,6 @@ const Msg = (function () {
       if (cur) {
         const k = Math.min(1, cur.t / 0.35), fade = cur.t > cur.dur - 0.3 ? Math.max(0, (cur.dur - cur.t) / 0.3) : 1;
         g.save(); g.globalAlpha = fade; bubble(cur.text, cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;
-      } else if (n) {   // la nota que suena
-        bubbleK = Math.min(1, bubbleK + dt * 6); const c = Math.abs(n.cents), tol = L ? L.tol : 20, col = c <= tol ? '#4f9d84' : c <= tol * 2 ? '#c9a552' : '#b04a4a';
-        const hint = c <= tol ? '¡afinada!' : n.cents > 0 ? 'un poco alta ↓' : 'un poco baja ↑';
-        bubble('♪ ' + NOTE_NAMES[n.midi % 12] + (Math.floor(n.midi / 12) - 1) + '  ·  ' + (n.cents > 0 ? '+' : '') + Math.round(n.cents) + ' cents · ' + hint, col, bubbleK, true);
       } else bubbleK = 0;
     }
   };
