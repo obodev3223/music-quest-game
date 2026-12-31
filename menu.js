@@ -3,7 +3,7 @@
 function glass(x, y, w, h, r, o) {
   o = o || {};
   g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = o.flat ? 0 : 18; g.shadowOffsetY = o.flat ? 0 : 6;
-  g.fillStyle = o.tint || 'rgba(12,26,40,.62)'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.restore();
+  g.fillStyle = o.tint || 'rgba(30,24,70,.62)'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.restore();
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,255,255,' + (o.hi || 0.1) + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(255,255,255,.04)');
   g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
   g.strokeStyle = o.stroke || 'rgba(212,179,94,.4)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x + .75, y + .75, w - 1.5, h - 1.5, r); g.stroke();
@@ -13,6 +13,7 @@ function txt(s, x, y, size, weight, color, align) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = color || '#f4efe0'; g.fillText(s, x, y); g.restore();
 }
 
+const LOGO = new Image(); LOGO.src = 'assets/menu/logo.png';
 const Menu = (function () {
   let pos = 0, sel = 0, drag = null, btns = [], pads = [], msg = '', msgT = 0, pressed = null, inited = false, wanted = 1;
   const diffFor = i => unlockedDiff(i, wanted) ? wanted : 1;   // dificultad elegida, o la base si aún está bloqueada en ese nivel
@@ -23,7 +24,7 @@ const Menu = (function () {
   }
   function btn(x, y, w, h, label, fn, o) {
     o = o || {}; const down = pressed && pressed.fn === fn;
-    glass(x, y, w, h, o.r || h / 2, { tint: o.on ? 'rgba(47,111,112,.92)' : o.tint, hi: down ? 0.3 : 0.1, stroke: o.on ? 'rgba(212,179,94,.8)' : undefined });
+    glass(x, y, w, h, o.r || h / 2, { tint: o.on ? 'rgba(52,150,130,.92)' : (o.tint || 'rgba(30,24,70,.6)'), hi: down ? 0.3 : 0.1, stroke: o.on ? 'rgba(212,179,94,.8)' : undefined });
     txt(label, x + w / 2, y + h / 2 + (o.size || 22) * 0.35, o.size || 22, o.weight || 700, o.color);
     btns.push({ x, y, w, h, fn });
   }
@@ -84,11 +85,11 @@ const Menu = (function () {
     if (IslaMap.ready()) PX.mapa(IslaMap.lena(sel)); else { const c = padPos(sel), cp = padPos(pos), s0 = 1 - Math.min(1, Math.abs(sel - pos)) * 0.4;
     spiritKind = 4; drawDuck(cp.x, cp.y - 72 * s0 + Math.sin(t * 3) * 5, 1.25 * s0 + 0.2, 1, null, t * 9); }
     // título y datos del nivel
-    spiritKind = 5; drawDuck(468, 50, 1.05, 1, null, t * 6);
-    txt('Music Quest', 700, 76, 60, 800);
+    if (LOGO.complete && LOGO.naturalWidth) { const lw = 208, lh = lw * LOGO.naturalHeight / LOGO.naturalWidth; g.save(); g.shadowColor = 'rgba(10,8,40,.5)'; g.shadowBlur = 14; g.drawImage(LOGO, 640 - lw / 2, 6 + Math.sin(t * 1.5) * 2, lw, lh); g.restore(); }
+    else { spiritKind = 5; drawDuck(468, 50, 1.05, 1, null, t * 6); txt('Music Quest', 700, 76, 60, 800); }
     const df = diffFor(sel), lv = levelFor(LEVELS[sel], df), res = record(sel, df);
-    glass(240, 112, 800, 92, 28);
-    txt('Nivel ' + (sel + 1) + ' · ' + lv.name, 640, 150, 32, 800);
+    glass(240, 114, 800, 90, 28, { stroke: 'rgba(127,232,204,.45)', tint: 'rgba(30,24,70,.62)' });
+    txt('Nivel ' + (sel + 1) + ' · ' + lv.name, 640, 152, 32, 800, '#ffe9b8');
     txt((lv.rhythm ? '🥁 Ritmo · ' : '📖 Lectura · ') + lv.notes.map(NOTE_LABEL).join(' · ') + (res.stars || res.best ? '   ·   ⭐ ' + res.stars + '   ' + res.best + ' pts' : ''), 640, 184, 20, 600, '#d8cfb8');
     // selector de dificultad
     [1, 2, 3].forEach((d, i) => btn(340 + i * 205, 210, 190, 44, (!unlockedDiff(sel, d) ? '🔒 ' : record(sel, d).stars ? '✓ ' : '') + DIFF_NAMES[d], () => pickDiff(d), { on: d === df, size: 20 }));
