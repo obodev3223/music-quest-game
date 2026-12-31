@@ -3,7 +3,7 @@
 const PX = (function () {
   const W = 1280, H = 720;
   let app = null, ready = false, want = false, shown = false, T = 0;
-  let flyers = [], growK = 0, scene = null, playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
+  let bgColor = null, bgGray = null, zoneK = 0, flyers = [], growK = 0, scene = null, playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
   function ctex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return PIXI.Texture.from(c); }
   function background(c) {
     const sky = c.createLinearGradient(0, 0, 0, H * 0.8); sky.addColorStop(0, '#0a1420'); sky.addColorStop(0.55, '#16293a'); sky.addColorStop(1, '#2f4d62');
@@ -53,7 +53,16 @@ const PX = (function () {
     ready = true; apply(); loadCast();
   }
   // Reparto con sprites (héroe, hada, monstruo de la zona). Si no hay atlas, no se muestra y sigue el pato 2D.
+  async function loadZoneBg() {   // fondo de la zona: gris al principio y a color según el progreso (zoneK 0..1)
+    try {
+      const [gr, co] = await Promise.all([PIXI.Assets.load('assets/fondos/fondo_aguas_gris.jpg'), PIXI.Assets.load('assets/fondos/fondo_aguas.jpg')]);
+      bgGray = new PIXI.Sprite(gr); bgColor = new PIXI.Sprite(co);
+      [bgGray, bgColor].forEach((b, i) => { b.width = W; b.height = H; b.visible = false; app.stage.addChildAt(b, 1 + i); });
+      const shade = new PIXI.Graphics().rect(0, 0, W, H).fill({ color: 0x07121c, alpha: 0.38 }); shade.visible = false; app.stage.addChildAt(shade, 3); bgColor.shade = shade;
+    } catch (e) { console.warn('Sin fondo de zona', e); }
+  }
   async function loadCast() {
+    loadZoneBg();
     if (typeof SPR === 'undefined' || !(await SPR.load(['heroe', 'companera', 'monstruo_zona1']))) return;
     const put = (k, role, h, x, y, flip) => { const a = SPR.actor(role, h); if (!a) return; a.sprite.position.set(x, y); a.flip(flip); a.baseY = y; a.sprite.visible = false; cast.addChild(a.sprite); actors[k] = a; };
     put('heroe', 'heroe', 190, 1185, 712, false); put('monstruo', 'monstruo_zona1', 140, 270, 712, true); put('hada', 'companera', 100, 90, 520, false);
@@ -74,6 +83,7 @@ const PX = (function () {
   function apply() { if (!ready || shown === want) return; shown = want; app.canvas.style.display = want ? 'block' : 'none'; if (want) app.ticker.start(); else app.ticker.stop(); }
   function tick(dt) {
     T += dt;
+    if (bgColor) { const on = playing || !!scene; bgGray.visible = bgColor.visible = bgColor.shade.visible = on; bgColor.alpha = zoneK; }
     for (const k in actors) { const a = actors[k]; a.update(dt); if (k === 'monstruo' && !scene) { a.mult = 1 + 0.9 * growK; a.sprite.scale.set(a.base * a.mult * (a.sprite.scale.x < 0 ? -1 : 1), a.base * a.mult); a.sprite.tint = growK > 0.66 ? 0xffb0a0 : growK > 0.33 ? 0xffd8cc : 0xffffff; } const sp = scene && scene[k]; if (sp) { a.sprite.x = sp[0]; a.baseY = sp[1]; a.sprite.scale.set(sp[2] / a.def.frameHeight * (a.sprite.scale.x < 0 ? -1 : 1), sp[2] / a.def.frameHeight); } a.sprite.y = a.baseY + (k === 'hada' ? Math.sin(T * 2.2) * 8 : 0); a.sprite.visible = playing || !!sp; }
     rays.children.forEach((r, i) => { r.rotation = r.baseRot + Math.sin(T * 0.12 + r.ph) * 0.05; r.alpha = 0.035 + 0.025 * Math.sin(T * 0.4 + r.ph); });
     for (const s of motes) { s.y += s.vy * dt; s.x += Math.sin(T * 0.5 + s.ph) * 6 * dt; if (s.y < -20) { s.y = H + 20; s.x = Math.random() * W; }
@@ -108,7 +118,7 @@ const PX = (function () {
   }
   function addRing(tex, x, y, s0, grow, life, a0, tint) { const r = new PIXI.Sprite(tex); r.anchor.set(0.5); r.position.set(x, y); r.tint = tint; Object.assign(r, { age: 0, life, s0, grow, a0 }); r.scale.set(s0); fx.addChild(r); rings.push(r); }
   return {
-    init, ready: () => ready, react, grow(v) { growK += (Math.max(0, Math.min(1, v)) - growK) * 0.08; }, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
+    init, ready: () => ready, react, colorZone(k) { zoneK = Math.max(0, Math.min(1, k)); }, grow(v) { growK += (Math.max(0, Math.min(1, v)) - growK) * 0.08; }, scene(c) { scene = c; }, hasFairy: () => playing && !!actors.hada,
     on: () => ready && want,
     show(v, mode) { want = !!v; if (ready) { const pl = mode === 'play'; panel.visible = pl; playing = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },

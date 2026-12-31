@@ -368,6 +368,15 @@ function drawDucks() {
     g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡uy!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
   }
 }
+// Gemas por nota (arte CraftPix en assets/gemas, no incluido en el repo público): se llenan de color al acertar esa nota.
+const GEMS = {}; ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'].forEach(n => { const im = new Image(); im.onload = () => { GEMS[n] = im; }; im.src = 'assets/gemas/gema_' + n + '.png'; });
+function drawGem(name, x, y, size, fill) {   // fill 0..1: base apagada y color que sube desde abajo
+  const im = GEMS[name]; if (!im) return false;
+  const w = size, h = size * im.height / im.width, x0 = x - w / 2, y0 = y - h / 2;
+  g.save(); g.globalAlpha = 0.28; g.drawImage(im, x0, y0, w, h); g.restore();
+  if (fill > 0) { g.save(); g.beginPath(); g.rect(x0 - 8, y0 + h * (1 - fill), w + 16, h * fill + 8); g.clip(); if (fill >= 1) { g.shadowColor = '#fff'; g.shadowBlur = 26; } g.drawImage(im, x0, y0, w, h); g.restore(); }
+  return true;
+}
 function drawBins() {
   bins.forEach((b, i) => {
     const x = binX(i), full = b.count >= L.perNote, cy = BIN_Y + 40, rx = Math.min(95, binGap() / 2 - 6), ry = rx * 0.42, sc = rx / 95;
@@ -378,7 +387,7 @@ function drawBins() {
     for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#2c4a3a'; g.lineWidth = 3;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    spiritKind = kindOf(b.step); for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    if (!drawGem(b.label.replace(/[♯♭]/g, ''), x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, b.count / L.perNote))) { spiritKind = kindOf(b.step); } if (!GEMS[b.label.replace(/[♯♭]/g, '')]) for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
@@ -387,6 +396,7 @@ function draw() {
   g.clearRect(0, 0, W, H);
   PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : state === 'intro' ? 'intro' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
+  PX.colorZone(state === 'play' || state === 'win' || state === 'lose' ? 0.12 + 0.88 * Math.min(1, LEVELS.slice(0, 8).filter((_, i) => (progress()[i] || { stars: 0 }).stars >= 1).length / 8) : 0);
   if (state === 'play' && L) PX.grow(L.lives ? misses / L.lives : Math.min(1, misses / 8));
   g.textAlign = 'center';
   if (state === 'config') { drawConfig(); drawVersion(); return; }
