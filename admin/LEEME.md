@@ -8,6 +8,8 @@ Abrir `…/admin/` en la web del juego. Pide una clave de GitHub una vez; en otr
 - «Publicar cambios» hace un commit en la rama indicada (por defecto `main`); el juego lee `songs/index.json` en cada carga.
 - **PDF y MP3**: se guardan solo en el dispositivo (IndexedDB), nunca se suben. El MP3 de cada canción lo usa el juego en ese mismo dispositivo. No pongas PDF ni claves en este repo (es público).
 
+- **Ajustes (⚙)** de cada nivel y dificultad: vidas, velocidad, margen de afinación, parte de la nota, nubes, acelerar y acompañamiento. Se guardan en `songs/niveles.json` (solo lo cambiado); reglas comunes al juego y al panel en `zonas.js`.
+
 ## Preparar canciones
 Cada canción es un `.json`: `name`, `bpm`, `audioStart`, `notes` `[["B4",4,4],…]` (nota, pulso de inicio, duración; pulso 0 = primer clic de la cuenta atrás) y `chords` `[[4,"Bm"],…]`.
 

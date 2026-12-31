@@ -19,6 +19,7 @@ const DEFAULT_LEVELS = [
 let LEVELS = DEFAULT_LEVELS.map((l, i) => Object.assign(JSON.parse(JSON.stringify(l)), { zone: 1, n: i + 1, reg: i }));
 // Título de un nivel: «Zona 1 · Nivel 3»
 const lvTitle = l => l.zone === 0 ? 'Tutorial ' + l.n : l.zone === ZONA_EXTRA ? 'Canción extra ' + l.n : 'Zona ' + l.zone + ' · Nivel ' + l.n;
+let NIVELES_CFG = {};   // ajustes por hueco publicados desde el panel (songs/niveles.json, lo lee Songs.load)
 const diffsOf = l => ZONAS[l.zone] ? ZONAS[l.zone].diffs : 3;
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
@@ -26,18 +27,18 @@ const diffsOf = l => ZONAS[l.zone] ? ZONAS[l.zone].diffs : 3;
 // hits = aciertos extra por nota · speed = % más de velocidad o tempo · tol = cents menos de margen (0 = igual que la base)
 const DIFF_NAMES = { 1: 'Base', 2: 'Afianzar', 3: 'Dominio' };
 const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0, clouds: 0 }, 3: { hits: 4, speed: 30, tol: 0, clouds: 0 } };
-// Dificultad sin canción propia: suena la de Base (mismo tempo, por el MP3) con menos margen de afinación y más parte de cada nota que hay que mantener
-const SONG_HARDER = { 2: l => ({ tol: Math.max(10, l.tol - 5), cover: Math.min(0.9, l.cover + 0.1) }), 3: l => ({ tol: Math.max(10, l.tol - 10), cover: Math.min(0.9, l.cover + 0.2) }) };
 const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
 function levelFor(l, d) {
-  const alt = d > 1 && l.alt && l.alt[d]; if (alt) return Object.assign(levelFor(alt, 1), { zone: l.zone, n: l.n });   // esta dificultad tiene su propia canción: suena tal cual, sin ajustes
-  if (l.song && d === 1) return Object.assign({}, l, { srcBpm: l.bpm, bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
+  if (l.song) {   // canción: la propia de la dificultad o la de Base, con los ajustes del panel (zonas.js)
+    const own = d > 1 && l.alt && l.alt[d] || null, s = own || l, a = ajustesDe(NIVELES_CFG, l.zone, l.n, d, own, l), orig = Songs.original(s);   // con el MP3 original ni se cambia el tempo ni se acelera
+    const src = s.bpm * (orig ? 1 : a.speed / 100);
+    return Object.assign({}, s, { zone: l.zone, n: l.n, tol: a.tol, cover: a.cover, lives: a.lives, clouds: a.clouds, accel: a.accel && !orig, base: a.base, srcBpm: src, bpm: Math.round(src * Songs.tempo(s)) / 100 });
+  }
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.song) { r.srcBpm = l.bpm; r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100; Object.assign(r, SONG_HARDER[d](l)); }
-  else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
+  if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
 }

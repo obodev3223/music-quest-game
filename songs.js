@@ -22,6 +22,7 @@ const Songs = (function () {
     load() {
       // songs/index.json lo publica el panel de profesor (admin/) y se lee en cada carga. Cada entrada es "archivo.json" o { file, slots, hidden };
       // slots = huecos "zona.nivel.dificultad" (zonas.js). Sin slots, la canción sale al final del mapa. Las ocultas no se cargan.
+      const cfg = fetch('songs/niveles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(o => { NIVELES_CFG = o && typeof o === 'object' ? o : {}; }).catch(() => {});
       const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) ? list : list.songs || []).map(e => typeof e === 'string' ? { file: e } : e).filter(e => e && e.file && !e.hidden))
         .then(ents => Promise.all(ents.map(e => fetch('songs/' + e.file, { cache: 'no-cache' }).then(r => r.json()).then(j => ({ e, j })).catch(() => null))))
         .then(items => {
@@ -42,7 +43,7 @@ const Songs = (function () {
           LEVELS.splice(0, LEVELS.length, ...out);
           if (state === 'splash' || state === 'menu') Menu.focus();   // la lista ha cambiado: volver a señalar el primer nivel sin superar
         }).catch(() => {});
-      return web.then(() => tx('readonly', s => s.getAll())).then(all => {
+      return Promise.all([web, cfg]).then(() => tx('readonly', s => s.getAll())).then(all => {
         const has = new Set((all || []).filter(r => r.audio && r.audio.byteLength).map(r => r.id));
         for (const l of LEVELS) for (const x of [l].concat(Object.values(l.alt || {}))) if (x.song && has.has(x.songId)) x.hasAudio = true;
       }).catch(() => {});

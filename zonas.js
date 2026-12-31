@@ -18,3 +18,24 @@ function notasPermitidas(z, n) {
   const r = []; for (let a = 0; a <= z; a++) ZONAS[a].nuevas.forEach((x, k) => { if (x && (a < z || k < n)) r.push(x); }); return r;
 }
 const huecoValido = s => { const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(s); return !!m && !!ZONAS[+m[1]] && +m[2] >= 1 && +m[2] <= ZONAS[+m[1]].nuevas.length && +m[3] >= 1 && +m[3] <= ZONAS[+m[1]].diffs; };
+
+// ---- Ajustes de cada nivel y dificultad (songs/niveles.json, los publica el panel): { "1.3.2": { lives: 4, speed: 80 } }. Solo se guarda lo que se cambia. ----
+// lives = vidas (0 = sin límite) · speed = % del tempo de la canción · tol = margen de afinación (± cents) · cover = parte mínima de cada nota que hay que tocar afinada
+// clouds = nubes que tapan el pentagrama · accel = acelera con cada acierto · base = estilo del acompañamiento
+const AJUSTES = {
+  lives: { def: 6, min: 0, max: 15, step: 1 }, speed: { def: 100, min: 40, max: 130, step: 5 }, tol: { def: 30, min: 5, max: 50, step: 1 },
+  cover: { def: 0.6, min: 0.3, max: 0.95, step: 0.05 }, clouds: { def: 0, min: 0, max: 5, step: 1 }, accel: { def: false }, base: { def: 'auto', opts: ['auto', 'pop', 'rock', 'latino', 'vals', 'marcha', 'suave'] },
+};
+function limpiaAjustes(o) {   // descarta claves o valores no válidos
+  const r = {}; for (const k in AJUSTES) { const q = AJUSTES[k], v = o && o[k]; if (v === undefined || v === null || v === '') continue;
+    if (q.opts) { if (q.opts.includes(v)) r[k] = v; } else if (k === 'accel') r[k] = !!v; else if (isFinite(v)) r[k] = Math.max(q.min, Math.min(q.max, +v)); }
+  return r;
+}
+// Valores de un hueco. own = canción propia (o null), base = canción de Base. Con canción propia parte de los normales; sin ella hereda los de Base con más exigencia.
+function ajustesDe(cfg, z, n, d, own, base, sinPropios) {
+  const def = s => { const r = {}; for (const k in AJUSTES) r[k] = AJUSTES[k].def; return Object.assign(r, limpiaAjustes({ tol: s && s.tol, cover: s && s.cover, lives: s && s.lives })); };
+  const mine = sinPropios ? {} : limpiaAjustes(cfg[z + '.' + n + '.' + d]), r2 = v => Math.round(v * 100) / 100;
+  if (d === 1 || own) return Object.assign(def(own || base), mine);
+  const b = ajustesDe(cfg, z, n, 1, null, base), k = d - 1;
+  return Object.assign(b, { tol: Math.min(b.tol, Math.max(10, b.tol - 5 * k)), cover: Math.max(b.cover, Math.min(0.9, r2(b.cover + 0.1 * k))) }, mine);
+}
