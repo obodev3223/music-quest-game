@@ -26,6 +26,7 @@ const SFX = (function () {
     warn() { if (!ok()) return; const t = T(); beep(t, 120, 0.12, 0.2, 'triangle'); beep(t + 0.14, 110, 0.14, 0.2, 'triangle'); },
     fly() { if (!ok()) return; noise(T(), 0.45, 0.07, 'bandpass', 3000, 1.2); },
     gem() { if (!ok()) return; const t = T(); beep(t, 1180, 0.16, 0.07, 'sine'); beep(t + 0.05, 1760, 0.22, 0.05, 'sine'); },   // la energía llega a su gema
+    clin() { if (!ok()) return; const t = T(); [1568, 2093, 3136].forEach((f, i) => beep(t + i * 0.09, f, 1.1, 0.14, 'sine')); },   // la primera chispa de Orin (en esa escena ya no se escucha al micrófono)
     win() { if (!ok()) return; const t = T(); [98, 123.5, 146.8, 185].forEach((f, i) => beep(t + i * 0.13, f, i === 3 ? 0.7 : 0.2, 0.3, 'triangle')); for (let i = 0; i < 8; i++) noise(t + 0.4 + i * 0.07, 0.1, 0.08, 'highpass', 5000 + (i % 4) * 800); },
     lose() { if (!ok()) return; const t = T(); beep(t, 180, 0.35, 0.25, 'triangle', 160); beep(t + 0.38, 160, 0.35, 0.25, 'triangle', 140); beep(t + 0.76, 140, 0.7, 0.25, 'triangle', 90); },
     tick() { if (!ok()) return; noise(T(), 0.035, 0.15, 'highpass', 4500); },

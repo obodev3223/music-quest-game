@@ -39,7 +39,7 @@ function finishCreate() {
   if (db().students[name]) { createMsg = 'Ya hay un perfil con ese nombre'; return; }
   newName.style.display = 'none'; student = name;
   const d = db(); d.students[name] = { levels: {}, avatar: draft.avatar, char: draft.char, instrument: 'oboe', created: Date.now(), lastPlayed: Date.now() }; d.last = name; saveDb(d);
-  loadStudent(); sessionSecs = 0; state = 'menu';
+  loadStudent(); sessionSecs = 0; Primera.begin(() => { Menu.reset(); toMenu(); });
 }
 function portrait(cx, cy, r, name, sel, look) {   // personaje dentro de un aro de color; look = { char, c } para uno que aún no existe
   const k = look ? look.char : charOf(name), c = look ? look.c : colorOf(name).c, im = CHAR_IMG[k];
