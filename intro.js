@@ -52,7 +52,8 @@ const Intro = (function () {
   function pill(b, s, size, col) { g.fillStyle = col; g.strokeStyle = '#e8c76a'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, b.h / 2); g.fill(); g.stroke(); g.fillStyle = '#fff8e6'; g.font = '800 ' + size + 'px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(s, b.x + b.w / 2, b.y + b.h / 2 + size * 0.35); }
   const orin = (x, y, h, anim, flip) => { if (IMG.mago) sheetSprite(IMG.mago, MAGO, anim === 'saluda' ? 30 : 0, anim === 'saluda' ? 18 : 12, T, x, y, h, flip); };
   const lena = (x, y, h, flip) => { if (IMG.lena) sheetSprite(IMG.lena, LENA, 0, 12, T, x, y + Math.sin(T * 2.4) * 10, h, flip); };
-  function backdrop() { cover('pueblo', '#3a6a80', '#2c4436'); g.fillStyle = 'rgba(16,14,44,.55)'; g.fillRect(0, 0, W, H); }   // Aeloria al anochecer: fondo de los perfiles
+  const town = dark => { cover('pueblo', '#7fc6d6', '#5d8a4e'); g.fillStyle = 'rgba(16,14,44,' + dark.toFixed(3) + ')'; g.fillRect(0, 0, W, H); };
+  function backdrop() { town(0.55); }   // Aeloria al anochecer: fondo de los perfiles
 
   function draw() {
     const sc = SCENES[i];
@@ -79,5 +80,5 @@ const Intro = (function () {
   }
   function tap(p) { if (hit(SKIP, p)) { SFX.tick(); finish(); return; } if (SCENES[i].btn ? hit(YES, p) : st > 0.5) next(); }
   function key(e) { if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); if (st > 0.5) next(); }
-  return { begin, update, draw, tap, key, backdrop, orin, bubble, tick(dt) { T += dt; }, preload() { Music.preload(MUSIC); } };
+  return { begin, update, draw, tap, key, backdrop, town, orin, lena, bubble, pill, word, more, tick(dt) { T += dt; }, preload() { Music.preload(MUSIC); } };
 })();

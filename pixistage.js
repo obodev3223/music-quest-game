@@ -2,7 +2,7 @@
 // zona de acierto luminosa y destellos al acertar. Si WebGL o PixiJS fallan, el juego sigue con el fondo 2D.
 const PX = (function () {
   const W = 1280, H = 720;
-  let app = null, ready = false, want = false, shown = false, T = 0;
+  let app = null, ready = false, want = false, shown = null, T = 0;
   let lenaT = 0, lenaPos = null, lenaOn = false, mapaT = 0, bgColor = null, bgGray = null, zoneK = 0, flyers = [], growK = 0, playing = false, cast, actors = {}, actorState = '', rays, motes = [], fx, zoneSpr, zoneCol = 0, lineSpr, coreSpr, brackets, glints = [], sparks = [], lastBeat = -99, zoneT = 0, panel, pool = [], live = [], rings = [], soft, ring, zoneInfo = {};
   function ctex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return PIXI.Texture.from(c); }
   function background(c) {
@@ -81,6 +81,7 @@ const PX = (function () {
     else if (kind === 'gem') { h.play('taunt'); f && f.play('taunt'); }
     else if (kind === 'reset') for (const k in actors) actors[k].play('idle');
   }
+  // shown empieza en null para que la primera llamada pare de verdad a PixiJS (si no, dibuja sin parar detrás de las pantallas de inicio)
   function apply() { if (!ready || shown === want) return; shown = want; app.canvas.style.display = want ? 'block' : 'none'; if (want) app.ticker.start(); else app.ticker.stop(); }
   function tick(dt) {
     T += dt;

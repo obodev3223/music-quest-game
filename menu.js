@@ -37,7 +37,7 @@ const Menu = (function () {
   function play(i) {
     if (!student) { openCreate(); return; }
     if (!unlocked(i)) { msg = 'Primero supera el nivel anterior 🔒'; msgT = 2; return; }
-    if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i))); return; }   // primera vez: tutorial antes del nivel
+    if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i)), true); return; }   // primera vez: tutorial antes del nivel
     startLevel(i, diffFor(i));
   }
   function padPos(i) { const u = i - pos; return { x: 640 + u * D, y: 400 + Math.sin(i * 1.1) * 52 + Math.sin(u * 0.5) * 0 }; }
