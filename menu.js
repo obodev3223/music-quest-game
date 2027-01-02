@@ -13,7 +13,7 @@ function txt(s, x, y, size, weight, color, align) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = color || '#f4efe0'; g.fillText(s, x, y); g.restore();
 }
 
-const SUP = { 4: '', 5: '⁵', 6: '⁶' };
+const SUP = { 3: '₃', 4: '', 5: '⁵', 6: '⁶' };
 const NOTE_LABEL = n => parse(n).label + (SUP[n[n.length - 1]] || '');
 
 const LOGO = new Image(); LOGO.src = 'assets/menu/logo.png';
@@ -90,6 +90,7 @@ const Menu = (function () {
     if (student) portrait(54, 49, 22, student);
     btn(256, 22, 150, 54, '🏆 ' + (student && S && loadedFor === student ? achCount() + '/' + ACH.length : 'Hazañas'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'ach'; }, { size: 22 });
     btn(W - 24 - 170, 22, 170, 54, '⚙ Opciones', () => { state = 'options'; }, { size: 22 });
+    if (student) btn(W - 24 - 170 - 12 - 160, 22, 160, 54, '🎒 Zurrón', () => Notas.abrir(), { size: 22 });
     // controles
     btn(240, 606, 60, 60, '◀', () => go(sel - 1), { size: 26 });
     btn(980, 606, 60, 60, '▶', () => go(sel + 1), { size: 26 });

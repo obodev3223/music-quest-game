@@ -521,7 +521,7 @@ function placeUI() {
 }
 let frameDt = 0.016;
 let prevState = '', transT = 0;
-function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); drawToasts(dt);
+function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); if (['play', 'win', 'lose'].includes(state) && student) Notas.boton(); if (Notas.abierto()) Notas.zurron(); drawToasts(dt);
   if (state !== prevState) { prevState = state; transT = 0.28; }
   if (transT > 0) { g.fillStyle = 'rgba(14,110,140,' + (transT / 0.28 * 0.75) + ')'; g.fillRect(0, 0, W, H); transT -= dt; } requestAnimationFrame(frame); }
 const VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
@@ -541,6 +541,8 @@ function canvasPoint(e) {
 cv.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
   if (TAPS[state]) { tapFrom = state; return; }   // se atiende al levantar el dedo (y sin pedir aún el micrófono)
+  if (Notas.abierto()) { SFX.tick(); Notas.cerrar(); return; }
+  if (['play', 'win', 'lose'].includes(state) && student && hit(Notas.BOLSA, p)) { SFX.tick(); Notas.abrir(); return; }
   if (paused) { for (const b of pauseBtns()) if (hit(b, p)) { SFX.tick(); b.fn(); break; } return; }
   if (state === 'menu' || state === 'options') Menu.down(p);
   ensureAudio();
@@ -558,7 +560,7 @@ let tapFrom = '';
 const TAPS = { splash: p => Splash.tap(p), intro: p => Intro.tap(p), who: p => whoTap(p), create: p => createClick(p), first: p => Primera.tap(p) };   // pantallas de inicio
 cv.addEventListener('pointerup', e => { const from = tapFrom; tapFrom = ''; if (from) { if (state === from) TAPS[from](canvasPoint(e)); return; } Menu.up(canvasPoint(e)); });
 cv.addEventListener('pointercancel', () => { tapFrom = ''; Menu.up({ x: -999, y: -999 }); });
-addEventListener('keydown', e => { if (state === 'splash') { Splash.key(e); return; } if (state === 'intro') { Intro.key(e); return; } if (state === 'first') { Primera.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
+addEventListener('keydown', e => { if (Notas.abierto()) { if (!e.repeat) Notas.cerrar(); return; } if (state === 'splash') { Splash.key(e); return; } if (state === 'intro') { Intro.key(e); return; } if (state === 'first') { Primera.key(e); return; } if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
 document.addEventListener('visibilitychange', () => { if (TAPS[state]) { Splash.hidden(document.hidden); return; } if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); }

@@ -38,7 +38,27 @@ const Notas = (function () {
     glass(x0 - 10, y, a.length * cw + 20, 48, 20, { tint: 'rgba(30,24,70,.72)', flat: true });
     a.forEach((n, k) => { const x = x0 + k * cw, q = parse(n); drawGem(q.label.replace(/[♯♭]/g, ''), SPIRIT[kindOf(q.step)][0], x + 22, y + 24, 30, Math.min(1, num(n) / meta(n))); txt(NOTE_LABEL(n), x + 84, y + 19, 16, 800); barra(n, x + 42, y + 25, 86, 16); });
   }
+  // ---- Zurrón: las gemas de todas las notas ya descubiertas. Se abre encima del menú, de la partida (que queda en pausa) o del final ----
+  const BOLSA = { x: 712, y: 12, w: 64, h: 40 };   // botón durante la partida, junto a «Menú»
+  let abierta = null;
+  function abrir() {
+    if (!student) return; if (state === 'play') setPause(true);
+    const v = new Set(Object.keys(st().notas || {})); LEVELS.forEach((l, i) => { if (l.zone !== ZONA_EXTRA && unlocked(i)) delNivel(l).forEach(n => v.add(n)); });
+    const o = ZONAS.flatMap(z => z.nuevas).filter(esNota); abierta = { a: o.filter(n => v.has(n)).concat([...v].filter(n => esNota(n) && !o.includes(n))), quedan: o.filter(n => !v.has(n)).length };
+  }
+  function cerrar() { abierta = null; }
+  function boton() { glass(BOLSA.x, BOLSA.y, BOLSA.w, BOLSA.h, 12, { flat: true, tint: 'rgba(60,50,110,.9)' }); g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('🎒', BOLSA.x + BOLSA.w / 2, BOLSA.y + 30); }
+  function zurron() {
+    const a = abierta.a, cols = Math.min(a.length > 27 ? 10 : 9, Math.max(1, a.length)), fil = Math.ceil(a.length / cols), cw = Math.min(150, 1180 / cols), ch = Math.min(150, 490 / fil), x0 = 640 - cols * cw / 2, y0 = 385 - fil * ch / 2, s = Math.min(1, ch / 150);
+    g.fillStyle = 'rgba(8,6,28,.8)'; g.fillRect(0, 0, W, H); glass(30, 24, W - 60, H - 48, 34, { tint: 'rgba(38,28,78,.96)' });
+    txt('🎒 El zurrón de Orin', 640, 76, 38, 800, '#ffe9b8'); const ll = a.filter(llena).length; txt(ll + ' de ' + a.length + (a.length === 1 ? ' gema cargada' : ' gemas cargadas') + (abierta.quedan ? ' · ' + abierta.quedan + ' sonidos por descubrir' : ''), 640, 112, 20, 600, '#d8cfb8');
+    a.forEach((n, i) => {
+      const f = Math.floor(i / cols), enFila = f === fil - 1 ? a.length - f * cols : cols, x = x0 + (cols - enFila) * cw / 2 + (i % cols + 0.5) * cw, y = y0 + f * ch, q = parse(n);
+      drawGem(q.label.replace(/[♯♭]/g, ''), SPIRIT[kindOf(q.step)][0], x, y + 48 * s, 74 * s, Math.min(1, num(n) / meta(n))); txt(NOTE_LABEL(n), x, y + 108 * s, Math.round(24 * s), 800); barra(n, x - 50, y + 116 * s, 100, 18);
+    });
+    txt('Toca la pantalla para volver', 640, 676, 18, 600, 'rgba(255,255,255,.85)');
+  }
   // La nota que más falta hace: la última estrenada sin llenar de las que salen en esta canción
   function pedida(notas) { const o = ZONAS.flatMap(z => z.nuevas), a = notas.filter(n => !llena(n)); return a.sort((x, y) => o.indexOf(y) - o.indexOf(x))[0]; }
-  return { pedida, set cfg(o) { cfg = o && typeof o === 'object' ? o : {}; }, margen: id => notaCfg(cfg, id).margen, num, meta, llena, suma, superada, propias, lista, siguiente, faltan, txtFaltan, barra, gemas };
+  return { abrir, cerrar, boton, zurron, BOLSA, abierto: () => !!abierta, pedida, set cfg(o) { cfg = o && typeof o === 'object' ? o : {}; }, margen: id => notaCfg(cfg, id).margen, num, meta, llena, suma, superada, propias, lista, siguiente, faltan, txtFaltan, barra, gemas };
 })();
