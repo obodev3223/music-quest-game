@@ -90,7 +90,7 @@ function onHit(i) {   // i: { midi, cents, fast, precise, whole, rhythm }
   if (i.midi >= 76) S.top++;
   checkAch();
 }
-function onMiss(n) { Msg.onMiss(n); if (tracking()) { S.streak = 0; } }
+function onMiss(n) { Msg.onMiss(n); if (n && n.bin && !n.cuenta) Notas.falla(n.bin.id); if (tracking()) { S.streak = 0; } }
 function onLevelEnd() {
   if (!tracking()) return;
   if (misses === 0) S.f.noMiss = true;
@@ -118,6 +118,7 @@ function drawToasts(dt) {
   g.beginPath(); g.roundRect(W / 2 - 300, y - 40, 600, 84, 18); g.fill(); g.stroke();
   g.textAlign = 'left'; g.fillStyle = '#fff';
   if (q.title) { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText(q.title[2], W / 2 - 280, y + 18); g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText('¡Nuevo título: ' + q.title[1] + '!', W / 2 - 205, y + 12); }
+  else if (q.text) { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText('💎', W / 2 - 280, y + 18); g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(q.text, W / 2 - 205, y + 12); }
   else { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText(q.a.icon, W / 2 - 280, y + 18); g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.fillText('¡Hazaña: ' + q.a.name + '!', W / 2 - 205, y - 6); g.font = '19px Nunito, system-ui, sans-serif'; g.fillStyle = '#c8c2b0'; g.fillText(q.a.desc, W / 2 - 205, y + 26); }
   g.restore();
   if (q.t >= 4) toasts.shift();

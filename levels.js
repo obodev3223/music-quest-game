@@ -15,8 +15,12 @@ const DEFAULT_LEVELS = [
   { name: 'Ritmo con más notas',    notes: ['A4', 'B4', 'C5', 'D5'],       perNote: 4, tol: 25, hold: 0, speed: 0, spawn: 0, rhythm: true, bpm: 72, figs: [1, 1, 2], cover: 0.65, gap: 0, lives: 6 },
 ];
 
-let LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
-// Canciones importadas (songs.js): se añaden al final al arrancar y nunca se guardan con los niveles.
+// Niveles provisionales: ocupan la zona 1 hasta que el panel de profesor asigna una canción a ese hueco (Songs.load). reg = clave de su progreso guardado.
+let LEVELS = DEFAULT_LEVELS.map((l, i) => Object.assign(JSON.parse(JSON.stringify(l)), { zone: 1, n: i + 1, reg: i }));
+// Título de un nivel: «Zona 1 · Nivel 3»
+const lvTitle = l => l.zone === 0 ? 'Tutorial ' + l.n : l.zone === ZONA_EXTRA ? 'Canción extra ' + l.n : 'Zona ' + l.zone + ' · Nivel ' + l.n;
+let NIVELES_CFG = {};   // ajustes por hueco publicados desde el panel (songs/niveles.json, lo lee Songs.load)
+const diffsOf = l => ZONAS[l.zone] ? ZONAS[l.zone].diffs : 3;
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
 // clouds = nubes que tapan la derecha del pentagrama (en el nivel: las de la base; en una dificultad: nubes extra)
@@ -26,12 +30,15 @@ const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0, clouds: 0 }, 3: { hits:
 const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
-function levelFor(l, d) {
-  if (l.song && d === 1) return Object.assign({}, l, { bpm: Math.round(l.bpm * Songs.tempo(l)) / 100 });   // la canción mantiene su tempo; solo cambia con el ajuste de tempo (base del juego)
+function levelFor(l, d, id) {   // id = canción concreta; sin él, la que toca (la menos tocada)
+  if (l.song) {   // canción: la propia de la dificultad o la de Base, con los ajustes del panel (zonas.js)
+    const s = Notas.lista(l, d).find(x => x.songId === id) || Notas.siguiente(l, d), own = Notas.propias(l, d) ? s : null, a = ajustesDe(NIVELES_CFG, l.zone, l.n, d, own, own ? l : s), orig = Songs.original(s);   // con el MP3 original ni se cambia el tempo ni se acelera
+    const src = s.bpm * (orig ? 1 : a.speed / 100);
+    return Object.assign({}, s, { zone: l.zone, n: l.n, tol: a.tol, cover: a.cover, lives: a.lives, clouds: a.clouds, accel: a.accel && !orig, base: a.base, srcBpm: src, bpm: Math.round(src * Songs.tempo(s)) / 100 });
+  }
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
-  if (l.song) r.bpm = Math.round(l.bpm * Songs.tempo(l)) / 100;
-  else if (l.rhythm) r.bpm = Math.round(l.bpm * f);
+  if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
 }

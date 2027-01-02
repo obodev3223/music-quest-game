@@ -143,11 +143,13 @@ function drawProfile() {
   g.fillText('Notas acertadas: ' + S.hits + ' · Clavadas: ' + S.perfect + ' · Mejor racha: ' + S.bestStreak + ' · Niveles completados: ' + levelsDone() + '/' + LEVELS.length, 480, 408);
   // medallas de nivel
   g.fillStyle = '#fff'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText('Sellos de nivel', 480, 452);
-  LEVELS.forEach((lv, i) => {
-    const cx = 510 + i * 64, cy = 490, res = pr[i], col = res && medalColors(res.stars);
+  const cur = LEVELS.findIndex((_, i) => !(pr[i] && pr[i].stars >= 1)), pg = IslaMap.page(cur < 0 ? LEVELS.length - 1 : cur);   // solo la zona por la que va
+  g.font = '18px Nunito, system-ui, sans-serif'; g.fillStyle = '#c8c2b0'; g.fillText(pg.z === ZONA_EXTRA ? 'Más canciones' : ZONAS[pg.z].name, 660, 452);
+  LEVELS.slice(pg.base, pg.base + pg.count).forEach((lv, k) => {
+    const i = pg.base + k, cx = 510 + k * 64, cy = 490, res = pr[i], col = res && medalColors(res.stars);
     if (col) { g.fillStyle = col[1]; g.beginPath(); g.arc(cx, cy, 25, 0, 7); g.fill(); g.fillStyle = col[0]; g.beginPath(); g.arc(cx, cy, 19, 0, 7); g.fill(); g.fillStyle = '#3b2a10'; }
     else { g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(cx, cy, 25, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; }
-    g.textAlign = 'center'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(i + 1, cx, cy + 8);
+    g.textAlign = 'center'; g.font = 'bold 22px Nunito, system-ui, sans-serif'; g.fillText(lv.n, cx, cy + 8);
   });
   g.textAlign = 'left'; g.fillStyle = '#aaa'; g.font = '15px Nunito, system-ui, sans-serif'; g.fillText('🥉 1 estrella · 🥈 2 estrellas · 🥇 3 estrellas', 480, 532);
   // logros recientes

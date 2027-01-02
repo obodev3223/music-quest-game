@@ -21,6 +21,8 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 #palH button{padding:0 8px;height:26px}#palG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
 #palG button{height:48px;font-size:22px;background:#6b6ff0;color:#fff;border:1px solid #6b6ff0;padding:0;display:flex;align-items:center;justify-content:center}
 #palG button.g,#palH button.g{background:#fff;color:#222;border-color:#b8c1c9}#palG button:disabled{opacity:.35}#palF{font-size:11px;color:#667;text-align:center;padding:0 0 6px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#tabs button{background:#223140;border-color:#3a4a56}#tabs button.on{background:#2f6f9f;border-color:#7fc4ff}
+#lvs td{vertical-align:top}#lvs select{width:100%;min-width:150px}#lvs td.drop,#lvs td.drop select{outline:2px solid #7fc4ff}.slot{display:flex;gap:4px;margin-bottom:4px}.slot .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}#nt input{width:80px}#ntL>div{min-width:200px}#nt input.own{color:#ffd37a}#ntB{max-height:420px;overflow:auto}summary{cursor:pointer}.slot button{padding:8px}.note{font-size:13px;margin-top:3px}#aj{border:1px solid #7fc4ff}#ajF{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0}#ajF label{margin:0 0 4px}#ajF .st{display:flex;gap:4px;align-items:center}#ajF .st b{min-width:84px;text-align:center}#ajF .own b{color:#ffd37a}#ajF select{width:100%}
 </style></head><body>
 <header><h1>🎼 Music Quest · Canciones <small id="pver" class="muted"></small> <span id="dirty" class="dirty"></span></h1>
 <button class="g" id="bQr" hidden>📱 Conectar otro dispositivo</button><button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
@@ -40,10 +42,32 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  <div class="row"><div><label>Repositorio</label><input id="repo" style="width:100%"></div><div><label>Rama que publica la web</label><input id="branch" style="width:100%"></div></div>
  <p><button id="bSave">Guardar y cargar</button> <button class="g" id="bForget">Olvidar clave de este dispositivo</button></p>
 </div>
-<div id="list" class="card" hidden>
- <table><thead><tr><th>Nivel</th><th>Contenido</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th>MP3</th><th></th></tr></thead><tbody id="rows"></tbody></table>
- <p class="muted">Aquí ves todos los niveles del juego, en orden. Coloca cada canción donde quieras: arrastra ⋮⋮ sobre otra fila, usa ▲▼ o escribe el número de nivel. Los niveles normales («🔒») no se mueven. Una canción oculta reserva su hueco pero no aparece en el juego. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
+<div id="list" hidden>
+<div class="card">
+ <b>Niveles</b> <span id="tot" class="muted"></span>
+ <div id="tabs"></div>
+ <div style="overflow-x:auto"><table id="lvT"><thead id="lvH"></thead><tbody id="lvs"></tbody></table></div>
+ <p class="muted">Añade canciones a cada nivel y dificultad con su lista, o arrástralas desde la tabla de abajo. Un hueco puede tener todas las que quieras: el juego las va cambiando, primero las que el alumno aún no ha superado. Una misma canción puede ir en varios huecos. En el juego, un nivel aparece cuando tiene canción en Base; si falta la de Afianzar o Dominio, suena la de Base con más exigencia. Los niveles «provisionales» de la zona 1 son los antiguos del programa: desaparecen en cuanto pones una canción en su Base.</p>
+</div>
+<div id="aj" class="card" hidden>
+ <b id="ajT"></b> <span id="ajS" class="muted"></span>
+ <div id="ajF"></div>
+ <p><button class="g" id="ajR">Volver a los valores normales</button> <button class="g" id="ajZ"></button> <button class="g" id="ajA"></button> <button id="ajX">Cerrar</button></p>
+ <p class="muted">En amarillo, lo que has cambiado en este hueco. Las notas, el ritmo y el número de repeticiones los pone la canción. Con el MP3 original, la velocidad y «acelerar» no se aplican (cambiaría el tono).</p>
+</div>
+<details id="nt" class="card"><summary><b>Notas: meta y margen</b> <span id="ntS" class="muted"></span></summary>
+ <p class="muted">Cada nota suma 1 cuando el alumno la toca a tiempo (al menos la mitad de su duración) y dentro de este margen de afinación. Los niveles siguientes se abren cuando las notas ya estrenadas llegan a su meta. El avance se guarda en el perfil del alumno. En amarillo, lo que has cambiado.</p>
+ <p>Todas: meta <input type="number" id="ntM" min="1" max="999" aria-label="Meta para todas"> margen ± <input type="number" id="ntG" min="10" max="50" aria-label="Margen para todas"> cents <button class="g" id="ntA">Aplicar a todas</button> <button class="g" id="ntR">Volver a los valores normales</button></p>
+ <p><b>Brillo de las gemas llenas</b> <span class="muted">Baja al fallar la nota y tras días sin tocarla; se recupera tocándola bien. No cierra niveles ya abiertos.</span></p>
+ <div id="ntL" class="row"></div>
+ <div id="ntB"><table><thead><tr><th>Nota</th><th>Se estrena en</th><th>Meta (aciertos)</th><th>Margen (± cents)</th></tr></thead><tbody id="ntR2"></tbody></table></div>
+</details>
+<div class="card">
+ <b>Canciones</b>
+ <div style="overflow-x:auto"><table><thead><tr><th>Canción</th><th>Dónde va</th><th>Notas / acordes</th><th>Visible</th><th>PDF</th><th>MP3</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p class="muted">Una canción visible «sin nivel» sale al final del mapa, en «Más canciones»; oculta no sale en ningún sitio. Los cambios solo llegan a los alumnos al pulsar «Publicar cambios» (la web se actualiza en 1-2 minutos y el juego los lee en cada carga).</p>
  <p class="muted warn">Los PDF y los MP3 se guardan solo en este dispositivo (nunca se publican). Si cambias de iPad u ordenador, tendrás que volver a añadirlos. Con el MP3 puesto, en el juego aparece «Música: audio original» al pausar la canción.</p>
+</div>
 </div>
 <div id="ed" class="card" hidden>
  <b id="edTitle"></b>
@@ -74,9 +98,10 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
  </div><div id="palF">Arrastra la barra para moverla</div></div>
 <div id="msg"></div>
 <script src="qrcode.js"></script>
+<script src="../zonas.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.10.0';
+const PANEL_VERSION = '0.14.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -128,45 +153,114 @@ async function load() {
   try {
     let idx = []; try { idx = JSON.parse(await getFile('songs/index.json')); } catch (e) { if (e.status !== 404) throw e; }
     index = (Array.isArray(idx) ? idx : idx.songs || []).map(e => typeof e === 'string' ? { file: e } : e);
+    index.forEach(e => { delete e.level; e.slots = [...new Set((e.slots || []).filter(huecoValido))]; });
     songs = {}; orig = {}; deleted = new Set();
     await Promise.all(index.map(async e => { try { const t = await getFile('songs/' + e.file); songs[e.file] = JSON.parse(t); orig[e.file] = JSON.stringify(songs[e.file]); } catch (x) { e.missing = true; } }));
     index = index.filter(e => !e.missing); origIndex = JSON.stringify(index);
+    cfgN = {}; try { const o = JSON.parse(await getFile('songs/niveles.json')); for (const s in o) { const v = limpiaAjustes(o[s]); if (huecoValido(s) && Object.keys(v).length) cfgN[s] = v; } } catch (e) { if (e.status !== 404) throw e; } origN = cfgJson();
+    cfgT = {}; try { const o = JSON.parse(await getFile('songs/notas.json')); if (o.brillo) ponBrillo(o.brillo); for (const n in o) { const v = limpiaNota(o[n]); if (esNota(n) && Object.keys(v).length) cfgT[n] = v; } } catch (e) { if (e.status !== 404) throw e; } origT = notJson();
     try { const lt = await getFile('levels.js'), part = lt.slice(0, lt.indexOf('let LEVELS')); regs = [...part.matchAll(/^\s*\{ name: '([^']+)'/gm)].map(m => m[1]); } catch (e) { regs = []; }
     await loadPdfKeys(); await loadMp3Keys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
   } catch (e) { msg(e.message, 8000); $('setup').hidden = false; }
 }
-function changed() { return JSON.stringify(index) !== origIndex || deleted.size > 0 || Object.keys(songs).some(f => JSON.stringify(songs[f]) !== orig[f]); }
-// Secuencia completa de niveles: los del juego (fijos) y las canciones colocadas en su posición (campo level de songs/index.json)
-function buildSeq() {
-  const ss = index.map((e, k) => ({ e, k })).sort((x, y) => (+x.e.level || 1e9) - (+y.e.level || 1e9) || x.k - y.k), seq = []; let r = 0;
-  for (const x of ss) { const lv = +x.e.level || 1e9; while (seq.length < lv - 1 && r < regs.length) { seq.push({ reg: regs[r], n: r + 1 }); r++; } seq.push({ song: x.e }); }
-  while (r < regs.length) { seq.push({ reg: regs[r], n: r + 1 }); r++; }
-  return seq;
+function changed() { return JSON.stringify(index) !== origIndex || cfgJson() !== origN || notJson() !== origT || deleted.size > 0 || Object.keys(songs).some(f => JSON.stringify(songs[f]) !== orig[f]); }
+// ---- Niveles: cada hueco «zona.nivel.dificultad» (zonas.js) enlaza con una canción; se guarda en slots de songs/index.json ----
+const DIFS = ['Base', 'Afianzar', 'Dominio']; let zona = Math.max(0, Math.min(ZONAS.length - 1, +(LS.mq_adm_zona || 1)));
+let cfgN = {}, origN = '{}', ajSlot = null, cfgT = {}, origT = '{}';
+const songsAt = s => index.filter(e => e.slots.includes(s)), visAt = s => songsAt(s).filter(e => !e.hidden), songAt = s => visAt(s)[0];
+function addSlot(s, file) { const e = index.find(x => x.file === file); if (e && !e.slots.includes(s)) e.slots.push(s); render(); }
+function delSlot(s, e) { e.slots = e.slots.filter(x => x !== s); render(); }
+const slotEs = s => { const [z, n, d] = s.split('.').map(Number); return z === 0 ? 'Tutorial ' + n : ZONAS[z].name + ' ' + n + ' · ' + DIFS[d - 1]; };
+const newEs = x => /^[A-G][#b]?\d$/.test(x) ? noteEs(x) : x;
+const huecos = z => ZONAS[z].nuevas.length * ZONAS[z].diffs, llenos = z => new Set(index.flatMap(e => e.slots).filter(s => s.startsWith(z + '.'))).size;
+const mk = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (par) par.appendChild(e); return e; };
+function renderLevels() {
+  const Z = ZONAS[zona], tabs = $('tabs'), body = $('lvs'), head = $('lvH'); tabs.textContent = body.textContent = head.textContent = '';
+  $('tot').textContent = ZONAS.reduce((a, _, z) => a + llenos(z), 0) + ' de ' + ZONAS.reduce((a, _, z) => a + huecos(z), 0) + ' huecos con canción';
+  ZONAS.forEach((q, z) => { const b = mk('button', z === zona ? 'on' : '', (z ? z + ' ' : '') + q.name + ' ' + llenos(z) + '/' + huecos(z), tabs); b.onclick = () => { zona = z; LS.mq_adm_zona = z; render(); }; });
+  const hr = mk('tr', '', null, head); ['Nivel', 'Nota nueva'].concat(Z.diffs > 1 ? DIFS : ['Canción']).forEach(t => mk('th', '', t, hr));
+  Z.nuevas.forEach((nw, k) => {
+    const n = k + 1, tr = mk('tr', '', null, body), ok = notasPermitidas(zona, n), prov = zona === 1 && regs[k];
+    mk('td', '', String(n), tr).style.fontWeight = 600; const c = mk('td', nw ? '' : 'muted', nw ? newEs(nw) : 'consolidar', tr); c.title = 'Notas permitidas: ' + ok.map(newEs).join(', ');
+    if (esNota(nw)) {   // cuántas canciones hacen falta, como mínimo, para llenar la nota nueva
+      const mt = notaCfg(cfgT, nw).meta, ss = visAt(zona + '.' + n + '.1'), av = ss.reduce((a, e) => a + songs[e.file].notes.filter(x => x[0] === nw).length, 0) / (ss.length || 1); mk('div', 'note muted', 'meta ' + mt, c);
+      if (av) mk('div', 'note ' + (av < 8 ? 'warn' : 'muted'), 'sale ' + String(Math.round(av * 10) / 10).replace('.', ',') + ' veces por canción: al menos ' + Math.ceil(mt / av) + ' partidas', c);
+    }
+    for (let d = 1; d <= Z.diffs; d++) {
+      const s = zona + '.' + n + '.' + d, all = songsAt(s), td = mk('td', '', null, tr), names = all.length > 1; td.dataset.slot = s;
+      const note = (cls, t) => mk('div', 'note ' + cls, t, td);
+      for (const e of all) {
+        const row = mk('div', 'slot', null, td), nm = songs[e.file].name, b = mk('button', 'g nm', '✎ ' + nm, row), x = mk('button', 'g', '✕', row); b.title = 'Editar la canción'; b.onclick = () => openEd(e.file); x.title = 'Quitar de este hueco'; x.setAttribute('aria-label', 'Quitar ' + nm + ' de ' + slotEs(s)); x.onclick = () => delSlot(s, e);
+        const used = [...new Set(songs[e.file].notes.map(x => x[0]))], out = used.filter(x => !ok.includes(x)), q = names ? nm + ': ' : '';
+        if (e.hidden) note('warn', '⚠ ' + q + 'está oculta, no sale en el juego');
+        if (out.length) note('warn', '⚠ ' + q + 'notas que aún no tocan: ' + out.map(noteEs).join(', '));
+        else if (esNota(nw) && !used.includes(nw)) note(d === 1 ? 'warn' : 'muted', (d === 1 ? '⚠ ' : '') + q + 'no usa la nota nueva (' + noteEs(nw) + ')');
+      }
+      const box = mk('div', 'slot', null, td), sl = mk('select', '', null, box); sl.setAttribute('aria-label', 'Añadir canción a ' + slotEs(s));
+      sl.add(new Option(all.length ? '＋ Añadir otra…' : d === 1 && prov ? '— provisional: ' + prov : '— sin canción', '')); index.forEach(x => { if (!all.includes(x)) sl.add(new Option(songs[x.file].name + (x.hidden ? ' (oculta)' : ''), x.file)); }); sl.add(new Option('＋ Canción nueva…', '+'));
+      sl.onchange = () => { if (!sl.value) return; if (sl.value !== '+') { addSlot(s, sl.value); return; } const f = newSong(); addSlot(s, f); openEd(f); };
+      const g = mk('button', 'g', '⚙', box); g.title = 'Ajustes: vidas, velocidad, afinación…'; g.setAttribute('aria-label', 'Ajustes de ' + slotEs(s)); if (ajSlot === s) g.style.background = '#2f6f9f'; g.onclick = () => { ajSlot = ajSlot === s ? null : s; render(); if (ajSlot) $('aj').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+      if (cfgN[s]) note('warn', '⚙ ' + Object.keys(cfgN[s]).map(k => AJ[k][2](cfgN[s][k])).join(' · '));
+      if (d === 1 && !songAt(s) && !prov && Z.diffs > 1 && [2, 3].some(q => songAt(zona + '.' + n + '.' + q))) note('warn', '⚠ Sin Base, este nivel no sale en el juego');
+      td.ondragover = ev => { ev.preventDefault(); td.classList.add('drop'); }; td.ondragleave = () => td.classList.remove('drop');
+      td.ondrop = ev => { ev.preventDefault(); td.classList.remove('drop'); const f = ev.dataTransfer.getData('text/plain'); if (songs[f]) addSlot(s, f); };
+    }
+  });
 }
-function applySeq(seq) { seq.forEach((it, i) => { if (it.song) it.song.level = i + 1; }); index = seq.filter(x => x.song).map(x => x.song); }
-function moveItem(from, to) { const seq = buildSeq(); to = Math.max(0, Math.min(seq.length - 1, to)); if (from === to) return; seq.splice(to, 0, seq.splice(from, 1)[0]); applySeq(seq); render(); }
+// ---- Meta y margen de cada nota (songs/notas.json) ----
+const notJson = sp => JSON.stringify(Object.fromEntries(Object.keys(cfgT).sort().map(n => [n, cfgT[n]])), null, sp);
+const NOTAS_ORD = ZONAS.flatMap((q, z) => q.nuevas.map((x, k) => [x, z, k + 1])).filter(x => esNota(x[0]));
+function setNota(n, k, v) { if (v === '') return; const c = Object.assign({}, cfgT[n], { [k]: v }), w = limpiaNota(c), df = notaDef(n); for (const q in w) if (w[q] === df[q]) delete w[q]; if (Object.keys(w).length) cfgT[n] = w; else delete cfgT[n]; }
+function ponBrillo(o) { const v = brilloCfg({ brillo: o }); for (const k in v) if (v[k] === BRILLO[k][0]) delete v[k]; if (Object.keys(v).length) cfgT.brillo = v; else delete cfgT.brillo; }
+function renderNotas() {
+  const L = $('ntL'), vb = brilloCfg(cfgT); L.textContent = '';
+  for (const k in BRILLO) { const q = BRILLO[k], d = mk('div', '', null, L); mk('label', '', q[3], d); const i = mk('input', cfgT.brillo && k in cfgT.brillo ? 'own' : '', null, d); i.type = 'number'; i.min = q[1]; i.max = q[2]; i.value = vb[k]; i.dataset.brillo = k; i.setAttribute('aria-label', q[3]); i.onchange = () => { ponBrillo(Object.assign({}, vb, { [k]: i.value })); render(); }; }
+  const b = $('ntR2'); b.textContent = ''; $('ntS').textContent = Object.keys(cfgT).length ? '· ' + Object.keys(cfgT).length + ' cambiada(s)' : '· valores normales: 150 aciertos las tres primeras, 100 las demás';
+  for (const [n, z, lv] of NOTAS_ORD) {
+    const tr = mk('tr', '', null, b), v = notaCfg(cfgT, n); mk('td', '', noteEs(n), tr).style.fontWeight = 600; mk('td', 'muted', z ? ZONAS[z].name + ' ' + lv : 'Tutorial ' + lv, tr);
+    for (const k of ['meta', 'margen']) { const i = mk('input', cfgT[n] && k in cfgT[n] ? 'own' : '', null, mk('td', '', null, tr)); i.type = 'number'; i.min = NOTA_LIM[k][0]; i.max = NOTA_LIM[k][1]; i.value = v[k]; i.dataset.nota = n + '.' + k; i.setAttribute('aria-label', (k === 'meta' ? 'Meta de ' : 'Margen de ') + noteEs(n)); i.onchange = () => { setNota(n, k, i.value); render(); }; }
+  }
+}
+$('ntA').onclick = () => { for (const [n] of NOTAS_ORD) { setNota(n, 'meta', $('ntM').value); setNota(n, 'margen', $('ntG').value); } $('ntM').value = $('ntG').value = ''; render(); };
+$('ntR').onclick = () => { cfgT = {}; render(); };
+// ---- Ajustes de cada hueco: solo se guarda lo que difiere de lo normal (songs/niveles.json) ----
+const cfgJson = sp => JSON.stringify(Object.fromEntries(Object.keys(cfgN).sort().map(s => [s, cfgN[s]])), null, sp);
+const ESTILOS = { auto: 'Automático', pop: 'Pop', rock: 'Rock', latino: 'Latino', vals: 'Vals', marcha: 'Marcha', suave: 'Nana suave' };
+const AJ = {   // [etiqueta, valor en la ficha, valor en el resumen]
+  lives: ['Vidas', v => v ? v : 'sin límite', v => v ? v + (v === 1 ? ' vida' : ' vidas') : 'sin límite de vidas'], speed: ['Velocidad', v => v + ' %', v => 'velocidad ' + v + ' %'],
+  tol: ['Margen de afinación (cents)', v => '±' + v, v => '±' + v + ' cents'], cover: ['Parte de la nota que hay que tocar', v => Math.round(v * 100) + ' %', v => 'tocar ' + Math.round(v * 100) + ' %'],
+  clouds: ['Nubes que tapan el pentagrama', v => v, v => v + (v === 1 ? ' nube' : ' nubes')], accel: ['Acelerar al acertar', v => v ? 'Sí' : 'No', v => v ? 'acelera' : 'no acelera'], base: ['Acompañamiento', v => ESTILOS[v], v => ESTILOS[v].toLowerCase()],
+};
+const valores = (s, sin) => { const [z, n, d] = s.split('.').map(Number), sg = x => { const e = songAt(x); return e ? songs[e.file] : null; }; return ajustesDe(cfgN, z, n, d, d > 1 ? sg(s) : null, sg(z + '.' + n + '.1'), sin); };
+function setAj(k, v) { const c = Object.assign({}, cfgN[ajSlot]); if (v === valores(ajSlot, true)[k]) delete c[k]; else c[k] = v; if (Object.keys(c).length) cfgN[ajSlot] = c; else delete cfgN[ajSlot]; render(); }
+function copyAj(zs) { const d = ajSlot.split('.')[2], v = cfgN[ajSlot]; zs.forEach(z => { if (d <= ZONAS[z].diffs) ZONAS[z].nuevas.forEach((_, k) => { const s = z + '.' + (k + 1) + '.' + d; if (v) cfgN[s] = Object.assign({}, v); else delete cfgN[s]; }); }); render(); msg('Ajustes copiados. Recuerda publicar.'); }
+function renderAj() {
+  if (ajSlot && +ajSlot.split('.')[0] !== zona) ajSlot = null; $('aj').hidden = !ajSlot; if (!ajSlot) return;
+  const s = ajSlot, [z, , d] = s.split('.').map(Number), v = valores(s), own = cfgN[s] || {}, e = songAt(s), f = $('ajF'); f.textContent = '';
+  $('ajT').textContent = '⚙ Ajustes: ' + slotEs(s); $('ajS').textContent = e ? visAt(s).map(x => songs[x.file].name).join(' · ') : d > 1 && songAt(s.slice(0, -1) + '1') ? 'suena la canción de Base; parte de sus ajustes, con más exigencia' : 'se aplicarán cuando este hueco tenga canción';
+  for (const k in AJ) {
+    const q = AJUSTES[k], box = mk('div', k in own ? 'own' : '', null, f); mk('label', '', AJ[k][0], box);
+    if (q.opts) { const sl = mk('select', '', null, box); sl.dataset.aj = k; sl.setAttribute('aria-label', AJ[k][0]); q.opts.forEach(o => sl.add(new Option(ESTILOS[o], o))); sl.value = v[k]; sl.onchange = () => setAj(k, sl.value); continue; }
+    const st = mk('div', 'st', null, box); st.dataset.aj = k;
+    if (k === 'accel') { const b = mk('button', 'g', AJ[k][1](v[k]), st); b.onclick = () => setAj(k, !v[k]); continue; }
+    const by = m => setAj(k, Math.max(q.min, Math.min(q.max, Math.round((v[k] + m * q.step) * 100) / 100))), bt = (t, m, off) => { const b = mk('button', 'g', t, st); b.disabled = off; b.setAttribute('aria-label', AJ[k][0] + (m < 0 ? ': menos' : ': más')); b.onclick = () => by(m); };
+    bt('−', -1, v[k] <= q.min); mk('b', '', AJ[k][1](v[k]), st); bt('+', 1, v[k] >= q.max);
+  }
+  const dn = z ? DIFS[d - 1] : ''; $('ajR').disabled = !cfgN[s]; $('ajR').onclick = () => { delete cfgN[s]; render(); }; $('ajX').onclick = () => { ajSlot = null; render(); };
+  $('ajZ').textContent = z ? 'Copiar a todo ' + dn + ' de ' + ZONAS[z].name : 'Copiar a todo el tutorial'; $('ajZ').onclick = () => { if (confirm('¿Copiar estos ajustes a los demás niveles? Sustituyen a los que tuvieran.')) copyAj([z]); };
+  $('ajA').hidden = !z; $('ajA').textContent = 'Copiar a ' + dn + ' de todas las zonas'; $('ajA').onclick = () => { if (confirm('¿Copiar estos ajustes a ' + dn + ' de las 8 zonas? Sustituyen a los que tuvieran.')) copyAj(ZONAS.map((_, i) => i).slice(1)); };
+}
 function render() {
-  const tb = $('rows'); tb.textContent = ''; const seq = buildSeq();
-  seq.forEach((it, i) => {
+  renderLevels(); renderAj(); renderNotas();
+  const tb = $('rows'); tb.textContent = '';
+  index.forEach(e => {
     const tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
-    if (it.reg !== undefined) {   // nivel normal del juego: fijo; se puede soltar una canción encima para ponerla antes
-      tr.style.opacity = 0.65; const c0 = td(); c0.textContent = '🔒 ' + (i + 1); const n = td(); n.textContent = it.reg; const c = td(); c.className = 'muted'; c.textContent = 'nivel del juego'; td(); td(); td(); td();
-      tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
-      tr.ondrop = ev => { ev.preventDefault(); tr.style.outline = ''; const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f)) moveItem(f, i); };
-      tb.appendChild(tr); return; }
-    const e = it.song, j = songs[e.file];
-    const c0 = td(); c0.className = 'a';
-    const hd = document.createElement('span'); hd.textContent = '⋮⋮ '; hd.title = 'Arrastra para colocar la canción en otro nivel'; hd.style.cursor = 'grab'; c0.appendChild(hd); tr.draggable = true;
-    tr.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(i)); ev.dataTransfer.effectAllowed = 'move'; tr.style.opacity = 0.4; };
-    tr.ondragend = () => { tr.style.opacity = 1; };
-    tr.ondragover = ev => { ev.preventDefault(); tr.style.outline = '2px solid #7fc4ff'; }; tr.ondragleave = () => { tr.style.outline = ''; };
-    tr.ondrop = ev => { ev.preventDefault(); tr.style.outline = ''; const f = +ev.dataTransfer.getData('text/plain'); if (!isNaN(f)) moveItem(f, i); };
-    const pos = document.createElement('input'); pos.type = 'number'; pos.min = 1; pos.max = seq.length; pos.value = i + 1; pos.title = 'Nivel del juego en el que aparece';
-    pos.onchange = () => moveItem(i, (+pos.value || 1) - 1); c0.appendChild(pos);
-    const mv = (d, t) => { const b = document.createElement('button'); b.className = 'g'; b.textContent = t; b.disabled = i + d < 0 || i + d >= seq.length; b.onclick = () => moveItem(i, i + d); c0.appendChild(b); }; mv(-1, '▲'); mv(1, '▼');
-    const n = td(); n.textContent = '🎼 ' + j.name; n.style.fontWeight = 600;
+    const j = songs[e.file]; tr.draggable = true; tr.dataset.file = e.file;
+    tr.ondragstart = ev => { ev.dataTransfer.setData('text/plain', e.file); ev.dataTransfer.effectAllowed = 'all'; tr.style.opacity = 0.4; }; tr.ondragend = () => { tr.style.opacity = 1; };
+    const n = td(); n.textContent = '⋮⋮ 🎼 ' + j.name; n.style.fontWeight = 600; n.style.cursor = 'grab'; n.title = 'Arrastra hasta un nivel y dificultad';
+    const w = td(); w.textContent = e.slots.length ? e.slots.slice().sort().map(slotEs).join(', ') : 'sin nivel'; if (!e.slots.length) w.className = 'muted';
     const c = td(); c.textContent = j.notes.length + ' notas · ' + ((j.chords || []).length ? j.chords.length + ' acordes' : 'sin acordes'); c.className = 'muted';
-    const v = td(), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !e.hidden; cb.onchange = () => { if (cb.checked) delete e.hidden; else e.hidden = true; refresh(); }; v.appendChild(cb);
+    const v = td(), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !e.hidden; cb.onchange = () => { if (cb.checked) delete e.hidden; else e.hidden = true; render(); }; v.appendChild(cb);
     const p = td(); const has = pdfSet.has(e.file);
     const bp = document.createElement('button'); bp.className = 'g'; bp.textContent = has ? '📄 Ver' : '＋ PDF'; bp.onclick = () => has ? openEd(e.file, true) : attachPdf(e.file); p.appendChild(bp);
     if (has) { const x = document.createElement('button'); x.className = 'g'; x.textContent = '✕'; x.title = 'Quitar PDF de este dispositivo'; x.onclick = () => ptx('readwrite', s => s.delete(e.file)).then(loadPdfKeys).then(render); p.appendChild(x); }
@@ -379,16 +473,19 @@ $('eOk').onclick = () => {
 // ---- añadir / nueva ----
 function addSong(j) {
   let f = slug(j.name) + '.json', k = 2; while (songs[f]) f = slug(j.name) + '-' + k++ + '.json';
-  songs[f] = j; deleted.delete(f); index.push({ file: f }); return f;
+  songs[f] = j; deleted.delete(f); index.push({ file: f, slots: [] }); return f;
 }
 $('bAdd').onclick = () => $('fAdd').click();
 $('fAdd').onchange = async () => { let n = 0; for (const f of $('fAdd').files) { try { const j = JSON.parse(await f.text()), err = validSong(j); if (err) throw new Error(err); delete j.audio; addSong(j); n++; } catch (e) { msg(f.name + ': ' + (e.message || 'no es un .json válido'), 7000); } } $('fAdd').value = ''; if (n) { render(); msg(n + ' canción(es) añadida(s). Recuerda publicar.'); } };
-$('bNew').onclick = () => { const f = addSong({ name: 'Canción nueva', bpm: 80, audioStart: 0, notes: [['G4', 4, 4]] }); render(); openEd(f); };
+const newSong = () => addSong({ name: 'Canción nueva', bpm: 80, audioStart: 0, notes: [['G4', 4, 4]] });
+$('bNew').onclick = () => { const f = newSong(); render(); openEd(f); };
 // ---- publicar: un solo commit con index.json + canciones cambiadas/borradas ----
 $('bPub').onclick = async () => {
   if (busy) return; busy = true; refresh(); msg('Publicando…', 0);
   try {
-    const entries = [{ path: 'songs/index.json', mode: '100644', type: 'blob', content: JSON.stringify(index.map(e => e.level || e.hidden ? Object.assign({ file: e.file }, e.level ? { level: e.level } : {}, e.hidden ? { hidden: true } : {}) : e.file), null, 1) + '\n' }];
+    const entries = [{ path: 'songs/index.json', mode: '100644', type: 'blob', content: JSON.stringify(index.map(e => e.slots.length || e.hidden ? Object.assign({ file: e.file }, e.slots.length ? { slots: e.slots } : {}, e.hidden ? { hidden: true } : {}) : e.file), null, 1) + '\n' }];
+    if (notJson() !== origT) entries.push({ path: 'songs/notas.json', mode: '100644', type: 'blob', content: notJson(1) + '\n' });
+    if (cfgJson() !== origN) entries.push({ path: 'songs/niveles.json', mode: '100644', type: 'blob', content: cfgJson(1) + '\n' });
     for (const f of Object.keys(songs)) if (JSON.stringify(songs[f]) !== orig[f]) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', content: JSON.stringify(songs[f]) + '\n' });
     for (const f of deleted) if (orig[f] !== undefined) entries.push({ path: 'songs/' + f, mode: '100644', type: 'blob', sha: null });
     const ref = await (await gh('/git/ref/heads/' + encodeURIComponent(cfg.branch).replace(/%2F/g, '/'), { cache: 'no-store' })).json();

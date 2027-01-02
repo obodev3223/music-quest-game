@@ -13,7 +13,7 @@ function txt(s, x, y, size, weight, color, align) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = color || '#f4efe0'; g.fillText(s, x, y); g.restore();
 }
 
-const SUP = { 4: '', 5: '⁵', 6: '⁶' };
+const SUP = { 3: '₃', 4: '', 5: '⁵', 6: '⁶' };
 const NOTE_LABEL = n => parse(n).label + (SUP[n[n.length - 1]] || '');
 
 const LOGO = new Image(); LOGO.src = 'assets/menu/logo.png';
@@ -23,7 +23,7 @@ const Menu = (function () {
   function pickDiff(d) { if (unlockedDiff(sel, d)) wanted = d; else { msg = 'Primero completa «' + DIFF_NAMES[d - 1] + '» 🔒'; msgT = 2; } }
   const D = 210, clampI = i => Math.max(0, Math.min(LEVELS.length - 1, i));
   function focus() {   // primer nivel sin superar (o el último)
-    const pr = progress(); let i = LEVELS.findIndex((_, k) => !(pr[k] && pr[k].stars >= 1)); if (i < 0) i = LEVELS.length - 1; return i;
+    const pr = progress(); let i = LEVELS.findIndex((_, k) => !(pr[k] && pr[k].stars >= 1)); if (i < 0) i = LEVELS.length - 1; while (i > 0 && !unlocked(i)) i--; return i;   // si falta llenar notas, el último abierto
   }
   function btn(x, y, w, h, label, fn, o) {
     o = o || {}; const down = pressed && pressed.fn === fn;
@@ -36,7 +36,7 @@ const Menu = (function () {
   }
   function play(i) {
     if (!student) { openCreate(); return; }
-    if (!unlocked(i)) { msg = 'Primero supera el nivel ' + i + ' 🔒'; msgT = 2; return; }
+    if (!unlocked(i)) { msg = lockMsg(i); msgT = 2; return; }
     if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i)), true); return; }   // primera vez: tutorial antes del nivel
     startLevel(i, diffFor(i));
   }
@@ -67,7 +67,7 @@ const Menu = (function () {
       const d = Math.abs(i - pos), s = 1 - Math.min(1, d) * 0.4 - Math.max(0, d - 1) * 0.06, p = padPos(i), r = 84 * s, ok = unlocked(i), res = pr[i], done = !!(res && res.stars >= 1);
       g.globalAlpha = Math.max(0.25, 1 - Math.max(0, d - 1.2) * 0.4) * (ok ? 1 : 0.8);
       plainIsle(p.x, p.y, r, !ok, done);
-      txt(ok ? String(i + 1) : '🔒', p.x, p.y + 12 * s, ok ? 56 * s : 40 * s, 800);
+      txt(ok ? String(LEVELS[i].n) : '🔒', p.x, p.y + 12 * s, ok ? 56 * s : 40 * s, 800);
       if (res) { g.font = Math.round(24 * s) + 'px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars), p.x, p.y + r * 0.6 + 34 * s); }
       g.globalAlpha = 1;
       pads.push({ i, x: p.x, y: p.y, r: r });
@@ -81,20 +81,22 @@ const Menu = (function () {
     else { drawSpirit(5, 468, 50, 1, null, t * 6); txt('Music Quest', 700, 76, 60, 800); }
     const df = diffFor(sel), lv = levelFor(LEVELS[sel], df), res = record(sel, df);
     glass(240, 114, 800, 90, 28, { stroke: 'rgba(127,232,204,.45)', tint: 'rgba(30,24,70,.62)' });
-    txt('Nivel ' + (sel + 1) + ' · ' + lv.name, 640, 152, 32, 800, '#ffe9b8');
+    const tl = lvTitle(LEVELS[sel]) + ' · ' + lv.name; txt(tl, 640, 152, tl.length > 40 ? 24 : 32, 800, '#ffe9b8');
     txt((lv.rhythm ? '🥁 Ritmo · ' : '📖 Lectura · ') + lv.notes.map(NOTE_LABEL).join(' · ') + (res.stars || res.best ? '   ·   ⭐ ' + res.stars + '   ' + res.best + ' pts' : ''), 640, 184, 20, 600, '#d8cfb8');
     // selector de dificultad
-    [1, 2, 3].forEach((d, i) => btn(340 + i * 205, 210, 190, 44, (!unlockedDiff(sel, d) ? '🔒 ' : record(sel, d).stars ? '✓ ' : '') + DIFF_NAMES[d], () => pickDiff(d), { on: d === df, size: 20 }));
+    if (diffsOf(LEVELS[sel]) > 1) [1, 2, 3].forEach((d, i) => btn(340 + i * 205, 210, 190, 44, (!unlockedDiff(sel, d) ? '🔒 ' : record(sel, d).stars ? '✓ ' : '') + DIFF_NAMES[d], () => pickDiff(d), { on: d === df, size: 20 }));
     // barra superior
     btn(24, 22, 220, 54, (student ? '      ' : '👤 ') + (student.length > 10 ? student.slice(0, 9) + '…' : student || 'Crear perfil'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'profile'; }, { size: 22 });
     if (student) portrait(54, 49, 22, student);
     btn(256, 22, 150, 54, '🏆 ' + (student && S && loadedFor === student ? achCount() + '/' + ACH.length : 'Hazañas'), () => { if (!student) { openCreate(); return; } ensureStudent(); state = 'ach'; }, { size: 22 });
     btn(W - 24 - 170, 22, 170, 54, '⚙ Opciones', () => { state = 'options'; }, { size: 22 });
+    if (student) btn(W - 24 - 170 - 12 - 160, 22, 160, 54, '🎒 Zurrón', () => Notas.abrir(), { size: 22 });
     // controles
     btn(240, 606, 60, 60, '◀', () => go(sel - 1), { size: 26 });
     btn(980, 606, 60, 60, '▶', () => go(sel + 1), { size: 26 });
-    btn(330, 602, 620, 68, unlocked(sel) ? '▶  Jugar nivel ' + (sel + 1) : '🔒 Nivel bloqueado', () => play(sel), { on: unlocked(sel), size: 30, weight: 800 });
-    if (msgT > 0) { glass(440, 540, 400, 44, 22, { tint: 'rgba(150,60,55,.8)' }); txt(msg, 640, 570, 20, 700); }
+    btn(330, 602, 620, 68, unlocked(sel) ? '▶  Jugar ' + lvTitle(LEVELS[sel]).toLowerCase() : '🔒 Nivel bloqueado', () => play(sel), { on: unlocked(sel), size: 30, weight: 800 });
+    if (msgT <= 0 && student) Notas.gemas(LEVELS[sel], 640, 546);
+    if (msgT > 0) { glass(340, 540, 600, 44, 22, { tint: 'rgba(150,60,55,.8)' }); txt(msg, 640, 570, 20, 700); }
     else txt('Desliza o usa ◀ ▶ para moverte por la isla', 640, 696, 16, 600, 'rgba(255,255,255,.85)');
   }
   function go(i) { sel = clampI(i); }
