@@ -39,3 +39,11 @@ function ajustesDe(cfg, z, n, d, own, base, sinPropios) {
   const b = ajustesDe(cfg, z, n, 1, null, base), k = d - 1;
   return Object.assign(b, { tol: Math.min(b.tol, Math.max(10, b.tol - 5 * k)), cover: Math.max(b.cover, Math.min(0.9, r2(b.cover + 0.1 * k))) }, mine);
 }
+
+// ---- Contador por nota (songs/notas.json, lo publica el panel): { "C5": { meta: 120, margen: 35 } }. Solo se guarda lo que se cambia. ----
+// meta = aciertos para llenar la gema de la nota y abrir el nivel siguiente · margen = ± cents para contar un acierto «más o menos bien» (más amplio que el del nivel; ±50 es el máximo que distingue una nota de la vecina)
+const NOTA_LIM = { meta: [1, 999], margen: [10, 50] }, NOTA_PARTE = 0.5;   // NOTA_PARTE = parte mínima de la nota que hay que tocar a tiempo para que cuente
+const notaDef = id => ZONAS[0].nuevas.includes(id) ? { meta: 150, margen: 50 } : { meta: 100, margen: 40 };
+function limpiaNota(o) { const r = {}; for (const k in NOTA_LIM) { const v = o && o[k]; if (v !== undefined && v !== null && v !== '' && isFinite(v)) r[k] = Math.round(Math.max(NOTA_LIM[k][0], Math.min(NOTA_LIM[k][1], +v))); } return r; }
+const notaCfg = (cfg, id) => Object.assign(notaDef(id), limpiaNota(cfg[id]));
+const esNota = x => /^[A-G][#b]?\d$/.test(x);   // «Fa horquilla» no: el micrófono no la distingue de Fa, así que no tiene contador propio

@@ -23,6 +23,7 @@ const Songs = (function () {
       // songs/index.json lo publica el panel de profesor (admin/) y se lee en cada carga. Cada entrada es "archivo.json" o { file, slots, hidden };
       // slots = huecos "zona.nivel.dificultad" (zonas.js). Sin slots, la canción sale al final del mapa. Las ocultas no se cargan.
       const cfg = fetch('songs/niveles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(o => { NIVELES_CFG = o && typeof o === 'object' ? o : {}; }).catch(() => {});
+      const notas = fetch('songs/notas.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(o => { Notas.cfg = o; }).catch(() => {});
       const web = fetch('songs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) ? list : list.songs || []).map(e => typeof e === 'string' ? { file: e } : e).filter(e => e && e.file && !e.hidden))
         .then(ents => Promise.all(ents.map(e => fetch('songs/' + e.file, { cache: 'no-cache' }).then(r => r.json()).then(j => ({ e, j })).catch(() => null))))
         .then(items => {
@@ -30,22 +31,22 @@ const Songs = (function () {
           for (const it of items) {
             if (!it || !validJson(it.j)) continue;
             const l = levelOf({ id: slug(it.j.name), json: it.j, audio: null }), slots = (it.e.slots || []).filter(huecoValido);
-            for (const s of slots) if (!at[s]) at[s] = l;
+            for (const s of slots) { at[s] = at[s] || []; if (!at[s].some(x => x.songId === l.songId)) at[s].push(l); }
             if (!slots.length && !extra.some(x => x.songId === l.songId)) extra.push(l);
           }
           const out = [];
-          ZONAS.forEach((zn, z) => zn.nuevas.forEach((_, k) => {   // un nivel existe si tiene canción Base (o nivel provisional)
-            const n = k + 1, base = at[z + '.' + n + '.1'] || LEVELS.find(l => l.reg !== undefined && l.zone === z && l.n === n); if (!base) return;
-            const alt = {}; for (let d = 2; d <= zn.diffs; d++) if (at[z + '.' + n + '.' + d]) alt[d] = at[z + '.' + n + '.' + d];
-            out.push(Object.assign({}, base, { zone: z, n, alt }));
+          ZONAS.forEach((zn, z) => zn.nuevas.forEach((_, k) => {   // un nivel existe si tiene alguna canción Base (o nivel provisional)
+            const n = k + 1, h = d => at[z + '.' + n + '.' + d] || [], prov = LEVELS.find(l => l.reg !== undefined && l.zone === z && l.n === n);
+            if (h(1).length) { const songs = {}; for (let d = 1; d <= zn.diffs; d++) songs[d] = h(d); out.push(Object.assign({}, songs[1][0], { zone: z, n, songs })); }   // cada hueco puede tener varias canciones: van saliendo por turno (notas.js)
+            else if (prov) out.push(prov);
           }));
-          extra.forEach((l, k) => out.push(Object.assign({}, l, { zone: ZONA_EXTRA, n: k + 1 })));
+          extra.forEach((l, k) => out.push(Object.assign({}, l, { zone: ZONA_EXTRA, n: k + 1, songs: { 1: [l] } })));
           LEVELS.splice(0, LEVELS.length, ...out);
           if (state === 'splash' || state === 'menu') Menu.focus();   // la lista ha cambiado: volver a señalar el primer nivel sin superar
         }).catch(() => {});
-      return Promise.all([web, cfg]).then(() => tx('readonly', s => s.getAll())).then(all => {
+      return Promise.all([web, cfg, notas]).then(() => tx('readonly', s => s.getAll())).then(all => {
         const has = new Set((all || []).filter(r => r.audio && r.audio.byteLength).map(r => r.id));
-        for (const l of LEVELS) for (const x of [l].concat(Object.values(l.alt || {}))) if (x.song && has.has(x.songId)) x.hasAudio = true;
+        for (const l of LEVELS) for (const x of Object.values(l.songs || {}).flat()) if (x.song && has.has(x.songId)) x.hasAudio = true;
       }).catch(() => {});
     },
     buffer(id) { return bufs[id] ? Promise.resolve(bufs[id]) : tx('readonly', s => s.get(id)).then(r => { if (!r) throw 0; return ensureAudio().decodeAudioData(r.audio.slice(0)); }).then(b => bufs[id] = b); },

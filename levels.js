@@ -30,9 +30,9 @@ const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0, clouds: 0 }, 3: { hits:
 const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
-function levelFor(l, d) {
+function levelFor(l, d, id) {   // id = canción concreta; sin él, la que toca (la menos tocada)
   if (l.song) {   // canción: la propia de la dificultad o la de Base, con los ajustes del panel (zonas.js)
-    const own = d > 1 && l.alt && l.alt[d] || null, s = own || l, a = ajustesDe(NIVELES_CFG, l.zone, l.n, d, own, l), orig = Songs.original(s);   // con el MP3 original ni se cambia el tempo ni se acelera
+    const s = Notas.lista(l, d).find(x => x.songId === id) || Notas.siguiente(l, d), own = Notas.propias(l, d) ? s : null, a = ajustesDe(NIVELES_CFG, l.zone, l.n, d, own, own ? l : s), orig = Songs.original(s);   // con el MP3 original ni se cambia el tempo ni se acelera
     const src = s.bpm * (orig ? 1 : a.speed / 100);
     return Object.assign({}, s, { zone: l.zone, n: l.n, tol: a.tol, cover: a.cover, lives: a.lives, clouds: a.clouds, accel: a.accel && !orig, base: a.base, srcBpm: src, bpm: Math.round(src * Songs.tempo(s)) / 100 });
   }

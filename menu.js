@@ -23,7 +23,7 @@ const Menu = (function () {
   function pickDiff(d) { if (unlockedDiff(sel, d)) wanted = d; else { msg = 'Primero completa «' + DIFF_NAMES[d - 1] + '» 🔒'; msgT = 2; } }
   const D = 210, clampI = i => Math.max(0, Math.min(LEVELS.length - 1, i));
   function focus() {   // primer nivel sin superar (o el último)
-    const pr = progress(); let i = LEVELS.findIndex((_, k) => !(pr[k] && pr[k].stars >= 1)); if (i < 0) i = LEVELS.length - 1; return i;
+    const pr = progress(); let i = LEVELS.findIndex((_, k) => !(pr[k] && pr[k].stars >= 1)); if (i < 0) i = LEVELS.length - 1; while (i > 0 && !unlocked(i)) i--; return i;   // si falta llenar notas, el último abierto
   }
   function btn(x, y, w, h, label, fn, o) {
     o = o || {}; const down = pressed && pressed.fn === fn;
@@ -36,7 +36,7 @@ const Menu = (function () {
   }
   function play(i) {
     if (!student) { openCreate(); return; }
-    if (!unlocked(i)) { msg = 'Primero supera el nivel anterior 🔒'; msgT = 2; return; }
+    if (!unlocked(i)) { msg = lockMsg(i); msgT = 2; return; }
     if (!Tut.seen()) { Tut.begin(() => startLevel(i, diffFor(i)), true); return; }   // primera vez: tutorial antes del nivel
     startLevel(i, diffFor(i));
   }
@@ -94,7 +94,8 @@ const Menu = (function () {
     btn(240, 606, 60, 60, '◀', () => go(sel - 1), { size: 26 });
     btn(980, 606, 60, 60, '▶', () => go(sel + 1), { size: 26 });
     btn(330, 602, 620, 68, unlocked(sel) ? '▶  Jugar ' + lvTitle(LEVELS[sel]).toLowerCase() : '🔒 Nivel bloqueado', () => play(sel), { on: unlocked(sel), size: 30, weight: 800 });
-    if (msgT > 0) { glass(440, 540, 400, 44, 22, { tint: 'rgba(150,60,55,.8)' }); txt(msg, 640, 570, 20, 700); }
+    if (msgT <= 0 && student) Notas.gemas(LEVELS[sel], 640, 546);
+    if (msgT > 0) { glass(340, 540, 600, 44, 22, { tint: 'rgba(150,60,55,.8)' }); txt(msg, 640, 570, 20, 700); }
     else txt('Desliza o usa ◀ ▶ para moverte por la isla', 640, 696, 16, 600, 'rgba(255,255,255,.85)');
   }
   function go(i) { sel = clampI(i); }
