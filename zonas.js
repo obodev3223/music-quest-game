@@ -47,3 +47,7 @@ const notaDef = id => ZONAS[0].nuevas.includes(id) ? { meta: 150, margen: 50 } :
 function limpiaNota(o) { const r = {}; for (const k in NOTA_LIM) { const v = o && o[k]; if (v !== undefined && v !== null && v !== '' && isFinite(v)) r[k] = Math.round(Math.max(NOTA_LIM[k][0], Math.min(NOTA_LIM[k][1], +v))); } return r; }
 const notaCfg = (cfg, id) => Object.assign(notaDef(id), limpiaNota(cfg[id]));
 const esNota = x => /^[A-G][#b]?\d$/.test(x);   // «Fa horquilla» no: el micrófono no la distingue de Fa, así que no tiene contador propio
+
+// Brillo de las gemas ya llenas (clave "brillo" de songs/notas.json), en %: baja al fallar la nota y tras días sin tocarla; sube tocándola bien. No cierra niveles.
+const BRILLO = { fallo: [5, 0, 50, 'Baja por cada fallo (%)'], acierto: [5, 1, 50, 'Sube por cada acierto (%)'], dias: [7, 1, 365, 'Días sin tocarla antes de apagarse'], diario: [5, 0, 50, 'Después, baja cada día (%)'] };
+function brilloCfg(cfg) { const o = cfg && cfg.brillo || {}, r = {}; for (const k in BRILLO) { const q = BRILLO[k], v = o[k]; r[k] = v === undefined || v === null || v === '' || !isFinite(v) ? q[0] : Math.round(Math.max(q[1], Math.min(q[2], +v))); } return r; }

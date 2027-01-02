@@ -43,6 +43,7 @@ const Msg = (function () {
     reset() {
       PX.react('reset'); streak = 0; hits = 0; cur = null; mood = 'idle'; missBy = {}; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer');
       const pide = L && L.song && Notas.pedida(L.notes); if (pide) say('🪄 Orin necesita chispas de ' + NOTE_LABEL(pide) + ' para su hechizo', '#8a6fae', 2, 3.6, 'cheer');
+      else if (L && L.song && Notas.apagada(L.notes)) say('✨ La gema de ' + NOTE_LABEL(Notas.apagada(L.notes)) + ' se apaga. ¡Devuélvele el brillo!', '#8a6fae', 2, 3.6, 'cheer');
       const hard = (typeof bins !== 'undefined' && bins ? bins : []).filter(b => isHard(b.midi)).map(b => b.label);
       if (hard.length) say('💜 Lena: ojo con ' + hard.join(', ') + ', ¡son difíciles! dan +40 y energía violeta', '#8a6fae', 4, 4.2, 'surprised');
     },

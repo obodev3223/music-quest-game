@@ -239,7 +239,7 @@ function updateRhythm(dt) {
     if (n.good && n.firstLag === undefined) n.firstLag = (nowBeat - n.onset) * 60 / bpmNow();
     if (n.good) { n.onTune += dt; n.centsSum = (n.centsSum || 0) + Math.abs(p.cents); n.centsN = (n.centsN || 0) + 1; }
     if (!n.resolved && nowBeat > n.onset + n.d) {
-      n.resolved = true; n.cover = n.onTune / (n.d * spb); if (n.cover >= (L.cover || 0.65) || (n.wide || 0) / (n.d * spb) >= NOTA_PARTE) Notas.suma(n.bin.id);
+      n.resolved = true; n.cover = n.onTune / (n.d * spb); if (n.cover >= (L.cover || 0.65) || (n.wide || 0) / (n.d * spb) >= NOTA_PARTE) { n.cuenta = true; Notas.suma(n.bin.id); }
       if (n.cover >= (L.cover || 0.65)) {
         const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF) + (isHard(n.bin.midi) ? 40 : 0);
         score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); if (!PX.hit(LINE_X, noteY(n.bin.step), tuneF > 0.8, isHard(n.bin.midi))) FX.burst(LINE_X, noteY(n.bin.step)); if (isHard(n.bin.midi)) FX.burst(LINE_X, noteY(n.bin.step), 34, '#c9a0ff');
@@ -392,16 +392,16 @@ function drawSpirits() {
 }
 // Gemas por nota (arte CraftPix en assets/gemas, no incluido en el repo público): se llenan de color al acertar esa nota.
 const GEMS = {}; ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'].forEach(n => { const im = new Image(); im.onload = () => { GEMS[n] = im; }; im.src = 'assets/gemas/gema_' + n + '.png'; });
-function drawGem(name, col, x, y, size, fill) {   // fill 0..1: base apagada y color que sube desde abajo
-  const im = GEMS[name];
+function drawGem(name, col, x, y, size, fill, br) {   // br = brillo 0..100 (gemas llenas que se apagan) · fill 0..1: base apagada y color que sube desde abajo
+  const im = GEMS[name], luz = br === undefined ? 1 : 0.15 + 0.85 * br / 100;
   if (!im) {   // sin imagen: gema sencilla del color de la nota
     const r = size * 0.42, shape = () => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.8, y - r * 0.3); g.lineTo(x, y + r); g.lineTo(x - r * 0.8, y - r * 0.3); g.closePath(); };
     g.save(); g.fillStyle = col; g.globalAlpha = 0.28; shape(); g.fill(); g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 2; g.stroke();
-    g.clip(); g.fillRect(x - r, y + r - 2 * r * fill, 2 * r, 2 * r * fill); g.restore(); return;
+    g.clip(); g.globalAlpha = luz; g.fillRect(x - r, y + r - 2 * r * fill, 2 * r, 2 * r * fill); g.restore(); return;
   }
   const w = size, h = size * im.height / im.width, x0 = x - w / 2, y0 = y - h / 2;
   g.save(); g.globalAlpha = 0.28; g.drawImage(im, x0, y0, w, h); g.restore();
-  if (fill > 0) { g.save(); g.beginPath(); g.rect(x0 - 8, y0 + h * (1 - fill), w + 16, h * fill + 8); g.clip(); if (fill >= 1) { g.shadowColor = '#fff'; g.shadowBlur = 26; } g.drawImage(im, x0, y0, w, h); g.restore(); }
+  if (fill > 0) { g.save(); g.beginPath(); g.rect(x0 - 8, y0 + h * (1 - fill), w + 16, h * fill + 8); g.clip(); g.globalAlpha = luz; if (fill >= 1 && luz >= 1) { g.shadowColor = '#fff'; g.shadowBlur = 26; } g.drawImage(im, x0, y0, w, h); g.restore(); }
 }
 function drawBins() {
   bins.forEach((b, i) => {
@@ -414,9 +414,9 @@ function drawBins() {
     g.fillStyle = wg; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, 7); g.fill();
     g.save(); g.strokeStyle = full ? col : 'rgba(212,179,94,.55)'; g.lineWidth = full ? 4 : 2; if (full) { g.shadowColor = col; g.shadowBlur = 18; }
     g.beginPath(); g.ellipse(x, cy, rx * 0.8, ry * 0.8, 0, 0, 7); g.stroke(); g.restore();
-    drawGem(b.label.replace(/[♯♭]/g, ''), SPIRIT[kindOf(b.step)][0], x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, cant / tope)); if (isHard(b.midi)) { g.save(); const hx = x, hy = cy - 30 * sc - 8, hr = (74 * sc + 10) * 0.62; g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(170,110,255,' + (0.55 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')'; g.lineWidth = 4; g.shadowColor = '#b07aff'; g.shadowBlur = 16; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke(); g.fillStyle = '#d8b8ff'; for (let k = 0; k < 4; k++) { const a = t * 2.4 + k * 1.57 + Math.sin(t * 7 + k) * 0.4; g.beginPath(); g.arc(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr, 2.5, 0, 7); g.fill(); } g.restore(); }
+    drawGem(b.label.replace(/[♯♭]/g, ''), SPIRIT[kindOf(b.step)][0], x, cy - 30 * sc - 8, 74 * sc + 10, Math.min(1, cant / tope), L.song ? Notas.brillo(b.id) : 100); if (isHard(b.midi)) { g.save(); const hx = x, hy = cy - 30 * sc - 8, hr = (74 * sc + 10) * 0.62; g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(170,110,255,' + (0.55 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')'; g.lineWidth = 4; g.shadowColor = '#b07aff'; g.shadowBlur = 16; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.stroke(); g.fillStyle = '#d8b8ff'; for (let k = 0; k < 4; k++) { const a = t * 2.4 + k * 1.57 + Math.sin(t * 7 + k) * 0.4; g.beginPath(); g.arc(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr, 2.5, 0, 7); g.fill(); } g.restore(); }
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
-    g.fillText(b.label + (L.song && full ? ' ✓' : ' · ' + cant + ' / ' + tope), x, cy + ry + 44); g.shadowBlur = 0;
+    g.fillText(b.label + (L.song && full ? (Notas.brillo(b.id) < 100 ? ' · ' + Notas.brillo(b.id) + ' %' : ' ✓') : ' · ' + cant + ' / ' + tope), x, cy + ry + 44); g.shadowBlur = 0;
   });
 }
 function zoneDone() {   // parte superada (0-1) de la zona del nivel actual

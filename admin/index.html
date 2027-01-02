@@ -22,7 +22,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 #palG button{height:48px;font-size:22px;background:#6b6ff0;color:#fff;border:1px solid #6b6ff0;padding:0;display:flex;align-items:center;justify-content:center}
 #palG button.g,#palH button.g{background:#fff;color:#222;border-color:#b8c1c9}#palG button:disabled{opacity:.35}#palF{font-size:11px;color:#667;text-align:center;padding:0 0 6px}
 #tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#tabs button{background:#223140;border-color:#3a4a56}#tabs button.on{background:#2f6f9f;border-color:#7fc4ff}
-#lvs td{vertical-align:top}#lvs select{width:100%;min-width:150px}#lvs td.drop,#lvs td.drop select{outline:2px solid #7fc4ff}.slot{display:flex;gap:4px;margin-bottom:4px}.slot .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}#nt input{width:80px}#nt input.own{color:#ffd37a}#ntB{max-height:420px;overflow:auto}summary{cursor:pointer}.slot button{padding:8px}.note{font-size:13px;margin-top:3px}#aj{border:1px solid #7fc4ff}#ajF{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0}#ajF label{margin:0 0 4px}#ajF .st{display:flex;gap:4px;align-items:center}#ajF .st b{min-width:84px;text-align:center}#ajF .own b{color:#ffd37a}#ajF select{width:100%}
+#lvs td{vertical-align:top}#lvs select{width:100%;min-width:150px}#lvs td.drop,#lvs td.drop select{outline:2px solid #7fc4ff}.slot{display:flex;gap:4px;margin-bottom:4px}.slot .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}#nt input{width:80px}#ntL>div{min-width:200px}#nt input.own{color:#ffd37a}#ntB{max-height:420px;overflow:auto}summary{cursor:pointer}.slot button{padding:8px}.note{font-size:13px;margin-top:3px}#aj{border:1px solid #7fc4ff}#ajF{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0}#ajF label{margin:0 0 4px}#ajF .st{display:flex;gap:4px;align-items:center}#ajF .st b{min-width:84px;text-align:center}#ajF .own b{color:#ffd37a}#ajF select{width:100%}
 </style></head><body>
 <header><h1>🎼 Music Quest · Canciones <small id="pver" class="muted"></small> <span id="dirty" class="dirty"></span></h1>
 <button class="g" id="bQr" hidden>📱 Conectar otro dispositivo</button><button class="g" id="bSet">⚙ Clave y repositorio</button><button class="g" id="bNew">＋ Nueva</button>
@@ -58,6 +58,8 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <details id="nt" class="card"><summary><b>Notas: meta y margen</b> <span id="ntS" class="muted"></span></summary>
  <p class="muted">Cada nota suma 1 cuando el alumno la toca a tiempo (al menos la mitad de su duración) y dentro de este margen de afinación. Los niveles siguientes se abren cuando las notas ya estrenadas llegan a su meta. El avance se guarda en el perfil del alumno. En amarillo, lo que has cambiado.</p>
  <p>Todas: meta <input type="number" id="ntM" min="1" max="999" aria-label="Meta para todas"> margen ± <input type="number" id="ntG" min="10" max="50" aria-label="Margen para todas"> cents <button class="g" id="ntA">Aplicar a todas</button> <button class="g" id="ntR">Volver a los valores normales</button></p>
+ <p><b>Brillo de las gemas llenas</b> <span class="muted">Baja al fallar la nota y tras días sin tocarla; se recupera tocándola bien. No cierra niveles ya abiertos.</span></p>
+ <div id="ntL" class="row"></div>
  <div id="ntB"><table><thead><tr><th>Nota</th><th>Se estrena en</th><th>Meta (aciertos)</th><th>Margen (± cents)</th></tr></thead><tbody id="ntR2"></tbody></table></div>
 </details>
 <div class="card">
@@ -99,7 +101,7 @@ iframe{width:100%;height:520px;border:0;background:#fff;border-radius:8px;margin
 <script src="../zonas.js"></script>
 <script>
 // Versión del PANEL (distinta de la del juego, version.js). Se sube con cada cambio en admin/ (0.MENOR.PARCHE).
-const PANEL_VERSION = '0.13.0';
+const PANEL_VERSION = '0.14.0';
 const $ = id => document.getElementById(id), LS = localStorage;
 $('pver').textContent = 'Panel v' + PANEL_VERSION;
 const cfg = { tok: LS.mq_adm_tok || '', repo: LS.mq_adm_repo || 'obodev3223/music-quest-game', branch: LS.mq_adm_branch || 'main' };
@@ -156,7 +158,7 @@ async function load() {
     await Promise.all(index.map(async e => { try { const t = await getFile('songs/' + e.file); songs[e.file] = JSON.parse(t); orig[e.file] = JSON.stringify(songs[e.file]); } catch (x) { e.missing = true; } }));
     index = index.filter(e => !e.missing); origIndex = JSON.stringify(index);
     cfgN = {}; try { const o = JSON.parse(await getFile('songs/niveles.json')); for (const s in o) { const v = limpiaAjustes(o[s]); if (huecoValido(s) && Object.keys(v).length) cfgN[s] = v; } } catch (e) { if (e.status !== 404) throw e; } origN = cfgJson();
-    cfgT = {}; try { const o = JSON.parse(await getFile('songs/notas.json')); for (const n in o) { const v = limpiaNota(o[n]); if (esNota(n) && Object.keys(v).length) cfgT[n] = v; } } catch (e) { if (e.status !== 404) throw e; } origT = notJson();
+    cfgT = {}; try { const o = JSON.parse(await getFile('songs/notas.json')); if (o.brillo) ponBrillo(o.brillo); for (const n in o) { const v = limpiaNota(o[n]); if (esNota(n) && Object.keys(v).length) cfgT[n] = v; } } catch (e) { if (e.status !== 404) throw e; } origT = notJson();
     try { const lt = await getFile('levels.js'), part = lt.slice(0, lt.indexOf('let LEVELS')); regs = [...part.matchAll(/^\s*\{ name: '([^']+)'/gm)].map(m => m[1]); } catch (e) { regs = []; }
     await loadPdfKeys(); await loadMp3Keys(); $('setup').hidden = true; $('list').hidden = false; render(); msg('Cargado.');
   } catch (e) { msg(e.message, 8000); $('setup').hidden = false; }
@@ -209,7 +211,10 @@ function renderLevels() {
 const notJson = sp => JSON.stringify(Object.fromEntries(Object.keys(cfgT).sort().map(n => [n, cfgT[n]])), null, sp);
 const NOTAS_ORD = ZONAS.flatMap((q, z) => q.nuevas.map((x, k) => [x, z, k + 1])).filter(x => esNota(x[0]));
 function setNota(n, k, v) { if (v === '') return; const c = Object.assign({}, cfgT[n], { [k]: v }), w = limpiaNota(c), df = notaDef(n); for (const q in w) if (w[q] === df[q]) delete w[q]; if (Object.keys(w).length) cfgT[n] = w; else delete cfgT[n]; }
+function ponBrillo(o) { const v = brilloCfg({ brillo: o }); for (const k in v) if (v[k] === BRILLO[k][0]) delete v[k]; if (Object.keys(v).length) cfgT.brillo = v; else delete cfgT.brillo; }
 function renderNotas() {
+  const L = $('ntL'), vb = brilloCfg(cfgT); L.textContent = '';
+  for (const k in BRILLO) { const q = BRILLO[k], d = mk('div', '', null, L); mk('label', '', q[3], d); const i = mk('input', cfgT.brillo && k in cfgT.brillo ? 'own' : '', null, d); i.type = 'number'; i.min = q[1]; i.max = q[2]; i.value = vb[k]; i.dataset.brillo = k; i.setAttribute('aria-label', q[3]); i.onchange = () => { ponBrillo(Object.assign({}, vb, { [k]: i.value })); render(); }; }
   const b = $('ntR2'); b.textContent = ''; $('ntS').textContent = Object.keys(cfgT).length ? '· ' + Object.keys(cfgT).length + ' cambiada(s)' : '· valores normales: 150 aciertos las tres primeras, 100 las demás';
   for (const [n, z, lv] of NOTAS_ORD) {
     const tr = mk('tr', '', null, b), v = notaCfg(cfgT, n); mk('td', '', noteEs(n), tr).style.fontWeight = 600; mk('td', 'muted', z ? ZONAS[z].name + ' ' + lv : 'Tutorial ' + lv, tr);
